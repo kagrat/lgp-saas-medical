@@ -1,32 +1,66 @@
-import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import api, { getErrorMessage } from '../api/client'
 import { downloadDocumentAsPdf } from '../utils/pdf'
 
 /**
- * NOUVEAU (demande M. Faustin): "Mes ordonnances" devient sa propre page
- * du menu - acces rapide, sans avoir a chercher dans le dossier complet.
- * Le patient peut VOIR le contenu sans le telecharger (bouton "Voir"), le
- * telechargement PDF reste disponible en plus.
+ * "Mes ordonnances" = la SEULE maison des ordonnances (retour de M. Faustin:
+ * elles s'affichaient aussi dans "Mon dossier patient"). Le dossier renvoie
+ * ici avec ?doc=<id> pour ouvrir directement la bonne ordonnance.
+ * Liste paginee cote serveur ("Voir plus"), jamais tout charge d'un coup.
  */
+const PAGE = 20
+
 export default function PatientPrescriptions() {
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const focusId = searchParams.get('doc')
   const [prescriptions, setPrescriptions] = useState([])
-  const [expandedId, setExpandedId] = useState(null)
+  const [hasMore, setHasMore] = useState(false)
+  const [loading, setLoading] = useState(true)
+  const [expandedId, setExpandedId] = useState(focusId)
   const [error, setError] = useState('')
+  const [focusDoc, setFocusDoc] = useState(null)
+  const focusRef = useRef(null)
 
-  useEffect(() => {
-    load()
-  }, [])
-
-  async function load() {
+  const loadPage = useCallback(async (offset) => {
+    setLoading(true)
+    setError('')
     try {
-      const { data } = await api.get('/health-records/mine')
-      setPrescriptions(data.filter((d) => d.document_type === 'prescription'))
+      // On demande PAGE + 1 element: le dernier ne sert qu'a savoir s'il reste une page.
+      const { data } = await api.get('/health-records/mine', {
+        params: { document_type: 'prescription', limit: PAGE + 1, offset },
+      })
+      setHasMore(data.length > PAGE)
+      const page = data.slice(0, PAGE)
+      setPrescriptions((prev) => {
+        const seen = new Set(prev.map((d) => d.id))
+        return [...prev, ...page.filter((d) => !seen.has(d.id))]
+      })
     } catch (err) {
       setError(getErrorMessage(err, 'Impossible de charger tes ordonnances.'))
+    } finally {
+      setLoading(false)
     }
-  }
+  }, [])
+
+  useEffect(() => {
+    loadPage(0)
+  }, [loadPage])
+
+  // Lien profond depuis le dossier: l'ordonnance ciblee peut etre hors de la premiere page.
+  useEffect(() => {
+    if (!focusId) return
+    let cancelled = false
+    api.get(`/health-records/mine/documents/${encodeURIComponent(focusId)}`)
+      .then(({ data }) => { if (!cancelled && data.document_type === 'prescription') setFocusDoc(data) })
+      .catch(() => {})
+    return () => { cancelled = true }
+  }, [focusId])
+
+  useEffect(() => {
+    if (focusDoc && focusRef.current) focusRef.current.scrollIntoView({ block: 'center', behavior: 'smooth' })
+  }, [focusDoc])
 
   function downloadPdf(doc) {
     downloadDocumentAsPdf({
@@ -39,20 +73,37 @@ export default function PatientPrescriptions() {
     })
   }
 
+  const shown = focusDoc ? [focusDoc, ...prescriptions.filter((d) => d.id !== focusDoc.id)] : prescriptions
+
   return (
     <div className="max-w-4xl mx-auto px-6 py-14">
       <h1 className="font-display text-3xl font-semibold text-forest-900 mb-8">Mes ordonnances</h1>
-      {error && <p className="text-clay-600 mb-4">{error}</p>}
-
-      {prescriptions.length === 0 && <p className="text-forest-700">Aucune ordonnance pour le moment.</p>}
+      {error && (
+        <div role="alert" className="rounded-xl border border-clay-500/30 bg-clay-500/10 p-4 text-sm text-clay-600 flex items-center justify-between gap-3 mb-4">
+          <span>{error}</span>
+          <button onClick={() => loadPage(prescriptions.length)} className="rounded-full border border-clay-500/40 px-3 py-1 text-xs font-medium hover:bg-clay-500/10">Réessayer</button>
+        </div>
+      )}
+      {loading && shown.length === 0 && !error && (
+        <div className="space-y-3" role="status" aria-label="Chargement">
+          {[0, 1].map((i) => <div key={i} className="h-16 rounded-xl bg-forest-50 animate-pulse" />)}
+        </div>
+      )}
+      {!loading && !error && shown.length === 0 && (
+        <p className="text-forest-700">Aucune ordonnance pour le moment. Après une consultation, ton ordonnance apparaîtra ici.</p>
+      )}
 
       <div className="space-y-3">
-        {prescriptions.map((doc) => (
-          <div key={doc.id} className="rounded-xl border border-forest-100 bg-white p-4">
+        {shown.map((doc) => (
+          <div
+            key={doc.id}
+            ref={focusDoc && doc.id === focusDoc.id ? focusRef : null}
+            className={`rounded-xl border bg-white p-4 ${focusDoc && doc.id === focusDoc.id ? 'border-primary-700' : 'border-forest-100'}`}
+          >
             <div className="flex items-center justify-between mb-2">
               <p className="text-forest-900 font-medium">{doc.title}</p>
               <div className="flex items-center gap-3">
-                <button onClick={() => setExpandedId(expandedId === doc.id ? null : doc.id)} className="text-xs text-primary-700 hover:underline">
+                <button onClick={() => setExpandedId(expandedId === doc.id ? null : doc.id)} aria-expanded={expandedId === doc.id} className="text-xs text-primary-700 hover:underline">
                   {expandedId === doc.id ? 'Masquer' : 'Voir'}
                 </button>
                 <button onClick={() => downloadPdf(doc)} className="text-xs text-amber-600 hover:underline">
@@ -96,6 +147,15 @@ export default function PatientPrescriptions() {
           </div>
         ))}
       </div>
+      {hasMore && !error && (
+        <button
+          onClick={() => loadPage(prescriptions.length)}
+          disabled={loading}
+          className="mt-4 rounded-full border border-forest-100 bg-white px-5 py-2 text-sm text-forest-900 hover:bg-forest-50 disabled:opacity-50"
+        >
+          {loading ? 'Chargement…' : 'Voir plus'}
+        </button>
+      )}
     </div>
   )
 }

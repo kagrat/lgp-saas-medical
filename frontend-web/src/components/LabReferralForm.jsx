@@ -7,6 +7,7 @@ export default function LabReferralForm({ appointmentId, onDone }) {
   const [selectedLabId, setSelectedLabId] = useState('')
   const [testName, setTestName] = useState('')
   const [sampleType, setSampleType] = useState('')
+  const [priority, setPriority] = useState('routine')
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
   const [searching, setSearching] = useState(false)
@@ -31,7 +32,7 @@ export default function LabReferralForm({ appointmentId, onDone }) {
     setError('')
     setMessage('')
     if (!selectedLabId || !testName) {
-      setError('Choisis un laboratoire et precise le nom de l\'analyse.')
+      setError('Choisis un laboratoire et précise le nom de l\'analyse.')
       return
     }
     setSubmitting(true)
@@ -41,10 +42,12 @@ export default function LabReferralForm({ appointmentId, onDone }) {
         lab_establishment_id: selectedLabId,
         test_name: testName,
         sample_type: sampleType || null,
+        priority,
       })
-      setMessage('Analyse transmise au laboratoire. Le patient la voit deja dans son suivi.')
+      setMessage('Analyse transmise au laboratoire. Le patient la voit déjà dans son suivi.')
       setTestName('')
       setSampleType('')
+      setPriority('routine')
       if (onDone) onDone()
     } catch (err) {
       setError(getErrorMessage(err, "Impossible de transmettre cette analyse."))
@@ -78,18 +81,23 @@ export default function LabReferralForm({ appointmentId, onDone }) {
         </select>
       )}
 
-      <div className="grid sm:grid-cols-2 gap-2 mb-3">
+      <div className="grid sm:grid-cols-3 gap-2 mb-3">
         <input placeholder="Nom de l'analyse" value={testName} onChange={(e) => setTestName(e.target.value)}
           className="rounded-lg border border-forest-100 px-3 py-2 text-sm" />
-        <input placeholder="Type de prelevement (optionnel)" value={sampleType} onChange={(e) => setSampleType(e.target.value)}
+        <input placeholder="Type de prélèvement (optionnel)" value={sampleType} onChange={(e) => setSampleType(e.target.value)}
           className="rounded-lg border border-forest-100 px-3 py-2 text-sm" />
+        <select value={priority} onChange={(e) => setPriority(e.target.value)}
+          className={`rounded-lg border px-3 py-2 text-sm bg-white ${priority === 'urgent' ? 'border-clay-500 text-clay-600 font-medium' : 'border-forest-100'}`}>
+          <option value="routine">Routine</option>
+          <option value="urgent">Urgent</option>
+        </select>
       </div>
 
       {error && <p className="text-clay-600 text-sm mb-2">{error}</p>}
       {message && <p className="text-forest-900 bg-forest-50 border border-forest-300 rounded-lg p-2 mb-2 text-sm">{message}</p>}
 
       <button onClick={handleSubmit} disabled={submitting}
-        className="rounded-full bg-forest-700 text-white px-5 py-2 text-sm font-medium hover:bg-forest-900 transition disabled:opacity-50">
+        className="rounded-full bg-[var(--portal-accent)] text-white px-5 py-2 text-sm font-medium hover:brightness-90 transition disabled:opacity-50">
         {submitting ? 'Envoi...' : 'Transmettre au laboratoire'}
       </button>
     </div>

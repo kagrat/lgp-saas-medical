@@ -1,37 +1,68 @@
-import { useEffect, useState } from 'react'
-import api, { getErrorMessage } from '../api/client'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Bell } from 'lucide-react'
+import api from '../api/client'
 
 /**
- * NOUVEAU (gestion interne complete, demande M. Faustin) - centre de
- * notifications reel. Ferme la lacune identifiee dans l'audit: les seuils
- * d'alerte de stock existaient deja comme donnee mais rien ne se
- * declenchait dessus.
+ * Centre de notifications (cloche).
+ *
+ *  - scope="staff" (defaut): notifications de l'etablissement et celles qui
+ *    visent personnellement le membre du personnel connecte.
+ *  - scope="patient": uniquement les notifications adressees au compte du
+ *    patient (rendez-vous, commandes, messages) - demande de M. Faustin.
+ *
+ * Fermeture (retour de M. Faustin: "un clic n'importe ou doit la fermer"):
+ * un clic ou un appui en dehors de la liste, ou la touche Echap, la ferme.
  */
-export default function NotificationBell({ onOpen }) {
+const ENDPOINTS = {
+  staff: { list: '/notifications/establishment', read: (id) => `/notifications/${id}/read`, readAll: '/notifications/read-all' },
+  patient: { list: '/notifications/mine', read: (id) => `/notifications/mine/${id}/read`, readAll: '/notifications/mine/read-all' },
+}
+
+export default function NotificationBell({ onOpen, scope = 'staff' }) {
+  const api_ = ENDPOINTS[scope] || ENDPOINTS.staff
   const [notifications, setNotifications] = useState([])
   const [open, setOpen] = useState(false)
-  const [error, setError] = useState('')
+  const containerRef = useRef(null)
+
+  const load = useCallback(async () => {
+    try {
+      const { data } = await api.get(api_.list)
+      setNotifications(data)
+    } catch {
+      // silencieux: la cloche ne doit jamais gener l'ecran
+    }
+  }, [api_.list])
 
   useEffect(() => {
     load()
     const interval = setInterval(load, 60000) // rafraichit toutes les minutes
     return () => clearInterval(interval)
-  }, [])
+  }, [load])
 
-  async function load() {
-    try {
-      const { data } = await api.get('/notifications/establishment')
-      setNotifications(data)
-    } catch (err) {
-      setError(getErrorMessage(err, ''))
+  // Fermeture par clic/appui exterieur ou Echap, active seulement quand la liste est ouverte.
+  useEffect(() => {
+    if (!open) return undefined
+    function onPointerDown(e) {
+      if (containerRef.current && !containerRef.current.contains(e.target)) setOpen(false)
     }
-  }
+    function onKeyDown(e) {
+      if (e.key === 'Escape') setOpen(false)
+    }
+    document.addEventListener('mousedown', onPointerDown)
+    document.addEventListener('touchstart', onPointerDown)
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown)
+      document.removeEventListener('touchstart', onPointerDown)
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [open])
 
   const unreadCount = notifications.filter((n) => !n.is_read).length
 
   async function markRead(id) {
     try {
-      await api.patch(`/notifications/${id}/read`)
+      await api.patch(api_.read(id))
       await load()
     } catch {
       // silencieux, pas bloquant
@@ -39,10 +70,10 @@ export default function NotificationBell({ onOpen }) {
   }
 
   // Clic sur une notification: marque comme lue, ferme la liste et, si le
-  // portail sait ouvrir la cible (dossier / rendez-vous), l'ouvre directement.
+  // portail sait ouvrir la cible (dossier / rendez-vous / commande), l'ouvre.
   function handleClick(n) {
     if (!n.is_read) markRead(n.id)
-    if (onOpen && (n.appointment_id || n.patient_id)) {
+    if (onOpen && (scope === 'patient' || n.appointment_id || n.patient_id)) {
       setOpen(false)
       onOpen(n)
     }
@@ -50,17 +81,24 @@ export default function NotificationBell({ onOpen }) {
 
   async function markAllRead() {
     try {
-      await api.post('/notifications/read-all')
+      await api.post(api_.readAll)
       await load()
     } catch {
       // silencieux, pas bloquant
     }
   }
 
+  const opensSomething = (n) => onOpen && (scope === 'patient' ? n.notification_type?.startsWith('patient_') : (n.appointment_id || n.patient_id))
+
   return (
-    <div className="relative">
-      <button onClick={() => setOpen((v) => !v)} className="relative p-2 rounded-full hover:bg-forest-50 transition" aria-label="Notifications">
-        <span className="text-lg">🔔</span>
+    <div className="relative" ref={containerRef}>
+      <button
+        onClick={() => setOpen((v) => !v)}
+        className="relative p-2 rounded-full hover:bg-forest-50 transition"
+        aria-label={unreadCount > 0 ? `Notifications (${unreadCount} non lues)` : 'Notifications'}
+        aria-expanded={open}
+      >
+        <Bell className="w-5 h-5 text-forest-900" strokeWidth={1.75} />
         {unreadCount > 0 && (
           <span className="absolute -top-0.5 -right-0.5 bg-clay-600 text-white text-xs rounded-full w-4 h-4 flex items-center justify-center">
             {unreadCount > 9 ? '9+' : unreadCount}
@@ -69,7 +107,7 @@ export default function NotificationBell({ onOpen }) {
       </button>
 
       {open && (
-        <div className="absolute right-0 mt-2 w-80 bg-white border border-forest-100 rounded-xl shadow-lg z-10 max-h-96 overflow-y-auto">
+        <div className="absolute right-0 mt-2 w-80 max-w-[calc(100vw-2rem)] bg-white border border-forest-100 rounded-xl shadow-lg z-30 max-h-96 overflow-y-auto">
           <div className="flex justify-between items-center p-3 border-b border-forest-100">
             <p className="text-sm font-medium text-forest-900">Notifications</p>
             {unreadCount > 0 && (
@@ -86,8 +124,8 @@ export default function NotificationBell({ onOpen }) {
               <p className="text-sm text-forest-900 font-medium">{n.title}</p>
               <p className="text-xs text-forest-700">{n.message}</p>
               <p className="text-xs text-forest-500 mt-1">{new Date(n.created_at).toLocaleString('fr-FR')}</p>
-              {onOpen && (n.appointment_id || n.patient_id) && (
-                <p className="text-xs text-amber-600 font-medium mt-1">Ouvrir le dossier →</p>
+              {opensSomething(n) && (
+                <p className="text-xs text-amber-600 font-medium mt-1">{scope === 'patient' ? 'Ouvrir →' : 'Ouvrir le dossier →'}</p>
               )}
             </button>
           ))}

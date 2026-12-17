@@ -7,6 +7,7 @@ const ROLE_LABELS = {
   receptionist: 'Réceptionniste', pharmacist: 'Pharmacien(ne)',
   lab_technician: 'Technicien(ne) labo', accountant: 'Comptable',
   hr_manager: 'Ressources humaines', establishment_admin: 'Administrateur(rice)',
+  patient: 'Patient',
 }
 
 /**
@@ -15,7 +16,7 @@ const ROLE_LABELS = {
  * informations personnelles... visible avec son nom (photo, nom et
  * prenom et specialite) au fond superieur droit").
  */
-export default function UserProfileBadge() {
+export default function UserProfileBadge({ compact = false }) {
   const [profile, setProfile] = useState(null)
   const [specialty, setSpecialty] = useState(null)
   const [open, setOpen] = useState(false)
@@ -110,12 +111,12 @@ export default function UserProfileBadge() {
   return (
     <div className="relative">
       <button onClick={() => setOpen((v) => !v)} className="flex items-center gap-2 text-right">
-        <div>
+        <div className={compact ? 'hidden' : ''}>
           <p className="text-sm font-medium text-forest-900 leading-tight">{profile.full_name}</p>
           <p className="text-xs text-forest-700 leading-tight">{subtitle}</p>
         </div>
         {profile.photo_url ? (
-          <img src={profile.photo_url} alt="" className="w-10 h-10 rounded-full object-cover border border-forest-100" />
+          <img src={profile.photo_url} alt={`Photo de ${profile.full_name}`} className="w-10 h-10 rounded-full object-cover border border-forest-100" />
         ) : (
           <div className="w-10 h-10 rounded-full bg-forest-50 flex items-center justify-center text-forest-300 text-xs shrink-0">
             {profile.full_name?.charAt(0)}

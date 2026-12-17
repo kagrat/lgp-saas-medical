@@ -39,6 +39,9 @@ HOT_INDEXES: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("patient_record_shares", ("patient_id",)),
     ("dependents", ("patient_id",)),
     ("support_messages", ("user_id",)),
+    # Dossier patient pagine (migration 0004)
+    ("medical_documents", ("patient_id", "document_type", "created_at")),
+    ("appointments", ("patient_id", "scheduled_at")),
 )
 
 

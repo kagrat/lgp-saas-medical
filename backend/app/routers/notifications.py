@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import Notification, User, UserRole
+from app.timeutils import utcnow
 from app.schemas import NotificationOut
 from app.deps import require_roles
 
@@ -96,6 +97,50 @@ def create_lab_request_notification(db: Session, lab_establishment_id: str, test
     db.add(notification)
 
 
+def create_patient_notification(db: Session, patient_user_id: str, establishment_id: str, notification_type: str,
+                                title: str, message: str, patient_id: Optional[str] = None,
+                                appointment_id: Optional[str] = None) -> None:
+    """
+    NOUVEAU (retour de M. Faustin: "le patient doit avoir la cloche de
+    notification"). CIBLEE sur le compte du patient (user_id renseigne): le
+    personnel de l'etablissement ne la voit jamais (la liste du personnel
+    filtre sur son etablissement ET sur user_id nul ou egal au sien).
+    establishment_id = l'etablissement a l'origine de l'evenement (colonne
+    obligatoire du modele), jamais utilise pour filtrer cote patient.
+    """
+    db.add(Notification(
+        id=str(uuid.uuid4()), establishment_id=establishment_id, user_id=patient_user_id,
+        notification_type=notification_type, title=title, message=message,
+        patient_id=patient_id, appointment_id=appointment_id,
+    ))
+
+
+def notify_new_message(db: Session, *, establishment_id: str, recipient_user_id: Optional[str], title: str,
+                       message: str, notification_type: str, patient_id: Optional[str] = None) -> None:
+    """
+    Alerte "nouveau message". Anti-spam: si une alerte du meme type, pour le
+    meme destinataire et le meme expediteur, est deja NON LUE, on la met a
+    jour au lieu d'en creer une nouvelle (10 messages d'affilee = 1 seule
+    ligne dans la cloche). recipient_user_id=None = tout l'etablissement
+    (guichet d'une pharmacie ou d'un laboratoire).
+    """
+    existing = (
+        db.query(Notification)
+        .filter(Notification.establishment_id == establishment_id, Notification.user_id == recipient_user_id,
+                Notification.notification_type == notification_type, Notification.title == title,
+                Notification.is_read == False)  # noqa: E712
+        .first()
+    )
+    if existing:
+        existing.message = message
+        existing.created_at = utcnow()
+        return
+    db.add(Notification(
+        id=str(uuid.uuid4()), establishment_id=establishment_id, user_id=recipient_user_id,
+        notification_type=notification_type, title=title, message=message, patient_id=patient_id,
+    ))
+
+
 @router.get("/establishment", response_model=list[NotificationOut])
 def list_notifications(unread_only: bool = False, db: Session = Depends(get_db),
                         current_user: User = Depends(require_roles(
@@ -156,4 +201,40 @@ def mark_all_read(db: Session = Depends(get_db),
         (Notification.user_id == None) | (Notification.user_id == current_user.id),
         Notification.is_read == False,
     ).update({"is_read": True})
+    db.commit()
+
+
+# --- Cloche du PATIENT --------------------------------------------------------
+# Strictement limitee aux notifications adressees a SON compte.
+
+@router.get("/mine", response_model=list[NotificationOut])
+def list_my_notifications(db: Session = Depends(get_db), current_user: User = Depends(require_roles(UserRole.PATIENT))):
+    return (
+        db.query(Notification).filter(Notification.user_id == current_user.id)
+        .order_by(Notification.created_at.desc()).limit(50).all()
+    )
+
+
+@router.patch("/mine/{notification_id}/read", response_model=NotificationOut)
+def mark_my_notification_read(notification_id: str, db: Session = Depends(get_db),
+                              current_user: User = Depends(require_roles(UserRole.PATIENT))):
+    try:
+        uuid.UUID(notification_id)
+    except ValueError:
+        raise HTTPException(status_code=404, detail="Notification introuvable")
+    notification = db.query(Notification).filter(
+        Notification.id == notification_id, Notification.user_id == current_user.id).first()
+    if not notification:
+        raise HTTPException(status_code=404, detail="Notification introuvable")
+    notification.is_read = True
+    db.commit()
+    db.refresh(notification)
+    return notification
+
+
+@router.post("/mine/read-all", status_code=204)
+def mark_all_my_notifications_read(db: Session = Depends(get_db),
+                                   current_user: User = Depends(require_roles(UserRole.PATIENT))):
+    db.query(Notification).filter(Notification.user_id == current_user.id, Notification.is_read == False  # noqa: E712
+                                  ).update({"is_read": True})
     db.commit()

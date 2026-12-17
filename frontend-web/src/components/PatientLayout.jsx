@@ -1,22 +1,36 @@
 import { useState } from 'react'
 import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom'
-import { Home, Calendar, CalendarPlus, Pill, Package, FlaskConical, Microscope, MessageCircle, Receipt, UserRound, LogOut, Menu, X, FileText, ClipboardList } from 'lucide-react'
+import { Home, Calendar, Package, FlaskConical, MessageCircle, Receipt, UserRound, LogOut, Menu, X, FileText, ClipboardList, History } from 'lucide-react'
+import NotificationBell from './NotificationBell'
+import UserProfileBadge from './UserProfileBadge'
 import { clearSession } from '../api/client'
 import logo from '../assets/logo-transparent.png'
 
+// Menu allege (retour de M. Faustin: "les raccourcis de l'accueil doivent etre
+// enleves du menu pour reduire la liste"): Medecins (/consultation), Pharmacies
+// (/pharmacie) et Laboratoires (/laboratoire) s'ouvrent desormais depuis les
+// cartes de l'Accueil. Ces pages restent des routes a part entiere, et
+// "Accueil" reste surligne quand on s'y trouve.
 const MENU_ITEMS = [
   { to: '/espace-patient', label: 'Accueil', icon: Home },
   { to: '/mes-rendez-vous', label: 'Mes rendez-vous', icon: Calendar },
   { to: '/mon-dossier', label: 'Mon dossier patient', icon: FileText },
+  { to: '/mon-historique', label: 'Mon historique', icon: History },
   { to: '/mes-analyses', label: 'Mes analyses', icon: FlaskConical },
   { to: '/mes-ordonnances', label: 'Mes ordonnances', icon: ClipboardList },
-  { to: '/consultation', label: 'Consultation', icon: CalendarPlus },
-  { to: '/pharmacie', label: 'Pharmacie', icon: Pill },
   { to: '/mes-commandes-pharmacie', label: 'Mes commandes pharmacie', icon: Package },
-  { to: '/laboratoire', label: 'Laboratoire', icon: Microscope },
   { to: '/messages', label: 'Messages', icon: MessageCircle },
   { to: '/mes-factures', label: 'Mes factures', icon: Receipt },
 ]
+
+const HOME_SHORTCUT_PAGES = { '/consultation': 'Médecins', '/pharmacie': 'Pharmacies', '/laboratoire': 'Laboratoires' }
+
+// Destination d'un clic sur une notification du patient, selon son type.
+const NOTIFICATION_TARGETS = {
+  patient_appointment: '/mes-rendez-vous',
+  patient_order: '/mes-commandes-pharmacie',
+  patient_message: '/messages',
+}
 
 /**
  * NOUVEAU (corrige une incoherence visuelle signalee): chrome du menu
@@ -42,6 +56,12 @@ export function PatientSidebarChrome({ children }) {
   }
 
   const currentItem = MENU_ITEMS.find((item) => item.to === location.pathname)
+  const pageTitle = currentItem ? currentItem.label : HOME_SHORTCUT_PAGES[location.pathname] || 'Mon profil'
+
+  function openNotification(n) {
+    const target = NOTIFICATION_TARGETS[n.notification_type]
+    if (target) navigate(target)
+  }
 
   return (
     <div className="flex h-screen bg-paper overflow-hidden" style={{ '--portal-accent': '#0F766E' }}>
@@ -49,8 +69,11 @@ export function PatientSidebarChrome({ children }) {
         <button onClick={() => setMobileMenuOpen(true)} aria-label="Ouvrir le menu">
           <Menu className="w-6 h-6" strokeWidth={1.75} />
         </button>
-        <span className="font-display text-base font-semibold">{currentItem ? currentItem.label : 'Mon profil'}</span>
-        <span className="w-6" aria-hidden="true"></span>
+        <span className="font-display text-base font-semibold">{pageTitle}</span>
+        <span className="flex items-center gap-1">
+          <span className="[&_svg]:text-white [&_button:hover]:bg-white/10"><NotificationBell scope="patient" onOpen={openNotification} /></span>
+          <UserProfileBadge compact />
+        </span>
       </div>
 
       {mobileMenuOpen && (
@@ -82,11 +105,12 @@ export function PatientSidebarChrome({ children }) {
               key={item.to}
               to={item.to}
               onClick={closeMobileMenu}
-              className={({ isActive }) =>
-                `w-full flex items-center gap-3 px-6 py-3 text-sm font-medium transition ${
-                  isActive ? 'bg-white/15 text-white border-r-4 border-white' : 'text-white/80 hover:bg-white/10 hover:text-white'
+              className={({ isActive }) => {
+                const active = isActive || (item.to === '/espace-patient' && location.pathname in HOME_SHORTCUT_PAGES)
+                return `w-full flex items-center gap-3 px-6 py-3 text-sm font-medium transition ${
+                  active ? 'bg-white/15 text-white border-r-4 border-white' : 'text-white/80 hover:bg-white/10 hover:text-white'
                 }`
-              }
+              }}
             >
               <item.icon className="w-4.5 h-4.5 shrink-0" strokeWidth={1.75} />
               {item.label}
@@ -116,6 +140,11 @@ export function PatientSidebarChrome({ children }) {
       </aside>
 
       <main className="flex-1 min-w-0 overflow-y-auto pt-14 md:pt-0">
+        {/* Barre du haut (ordinateur): cloche de notification + profil avec photo. */}
+        <div className="hidden md:flex items-center justify-end gap-4 px-6 py-3 border-b border-forest-100 bg-paper sticky top-0 z-20">
+          <NotificationBell scope="patient" onOpen={openNotification} />
+          <UserProfileBadge />
+        </div>
         {children}
       </main>
     </div>

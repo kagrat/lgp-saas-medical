@@ -6,6 +6,13 @@ import { AppointmentStatusBadge } from '../components/AppointmentStatusUI'
  * NOUVEAU (demande M. Faustin): "Mes rendez-vous" devient sa propre page
  * du menu, distincte du dossier medical/ordonnances/analyses.
  */
+/** Qui et ou: le medecin et l'hopital du rendez-vous (retour de M. Faustin). */
+function WhoAndWhere({ appointment }) {
+  const parts = [appointment.doctor_name, appointment.establishment_name].filter(Boolean)
+  if (parts.length === 0) return null
+  return <p className="text-sm text-forest-700 mt-0.5">{parts.join(' · ')}</p>
+}
+
 export default function PatientAppointments() {
   const [appointments, setAppointments] = useState([])
   const [reviewable, setReviewable] = useState([])
@@ -75,7 +82,9 @@ export default function PatientAppointments() {
     setReviewForms((forms) => ({ ...forms, [doctorId]: { ...forms[doctorId], [field]: value } }))
   }
 
-  const upcoming = appointments.filter((a) => a.status === 'confirmed' && new Date(a.scheduled_at) > new Date())
+  const upcoming = appointments
+    .filter((a) => a.status === 'confirmed' && new Date(a.scheduled_at) > new Date())
+    .sort((a, b) => new Date(a.scheduled_at) - new Date(b.scheduled_at))
   const past = appointments.filter((a) => !(a.status === 'confirmed' && new Date(a.scheduled_at) > new Date()))
 
   return (
@@ -93,6 +102,7 @@ export default function PatientAppointments() {
                 <p className="text-forest-900 font-medium">
                   {new Date(a.scheduled_at).toLocaleString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}
                 </p>
+                <WhoAndWhere appointment={a} />
                 <div className="mt-1"><AppointmentStatusBadge status={a.status} /></div>
               </div>
               <button
@@ -165,8 +175,11 @@ export default function PatientAppointments() {
         {past.length === 0 && <p className="text-forest-700">Aucun historique pour le moment.</p>}
         <div className="space-y-3">
           {past.map((a) => (
-            <div key={a.id} className="rounded-xl border border-forest-100 bg-white/60 p-4 flex items-center justify-between">
-              <p className="text-forest-900">{new Date(a.scheduled_at).toLocaleDateString('fr-FR')}</p>
+            <div key={a.id} className="rounded-xl border border-forest-100 bg-white/60 p-4 flex items-center justify-between gap-3">
+              <div>
+                <p className="text-forest-900">{new Date(a.scheduled_at).toLocaleDateString('fr-FR')} à {new Date(a.scheduled_at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</p>
+                <WhoAndWhere appointment={a} />
+              </div>
               <AppointmentStatusBadge status={a.status} />
             </div>
           ))}

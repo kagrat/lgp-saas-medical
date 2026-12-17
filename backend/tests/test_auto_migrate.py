@@ -46,7 +46,7 @@ def test_base_historique_est_rattachee_puis_mise_a_niveau():
     r = _run(url, "legacy")
     assert r.stdout.strip().endswith("OK"), r.stderr[-600:]
     with create_engine(url).connect() as c:
-        assert c.execute(text("select version_num from alembic_version")).scalar() == "0003"
+        assert c.execute(text("select version_num from alembic_version")).scalar() == "0004"
         assert c.execute(text("select count(*) from pg_indexes where indexname='ix_appointments_patient_id'")).scalar() == 1
     assert _run(url, "again").stdout.strip().endswith("OK"), "rejouable sans erreur"
 
@@ -55,4 +55,4 @@ def test_base_vierge_est_migree():
     url = _fresh("lgp_automigrate_fresh")
     assert _run(url, "fresh").stdout.strip().endswith("OK")
     with create_engine(url).connect() as c:
-        assert c.execute(text("select version_num from alembic_version")).scalar() == "0003"
+        assert c.execute(text("select version_num from alembic_version")).scalar() == "0004"

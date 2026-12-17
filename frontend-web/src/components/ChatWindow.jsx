@@ -60,12 +60,12 @@ export default function ChatWindow({ fetchUrl, sendUrl, currentSenderRole, title
       </div>
 
       <div className="flex-1 overflow-y-auto px-4 py-3 space-y-2">
-        {messages.length === 0 && <p className="text-sm text-forest-700">Aucun message pour le moment. Ecris le premier !</p>}
+        {messages.length === 0 && <p className="text-sm text-forest-700">Aucun message pour le moment. Écris le premier !</p>}
         {messages.map((m) => {
           const isMine = m.sender_role === currentSenderRole
           return (
             <div key={m.id} className={`flex ${isMine ? 'justify-end' : 'justify-start'}`}>
-              <div className={`max-w-[75%] rounded-2xl px-4 py-2 text-sm ${isMine ? 'bg-forest-700 text-white' : 'bg-forest-50 text-forest-900'}`}>
+              <div className={`max-w-[75%] rounded-2xl px-4 py-2 text-sm ${isMine ? 'bg-primary-700 text-white' : 'bg-forest-50 text-forest-900'}`}>
                 {!isMine && <p className="text-xs font-medium mb-0.5 opacity-70">{m.sender_name}</p>}
                 <p>{m.content}</p>
                 <p className={`text-[10px] mt-1 ${isMine ? 'text-white/70' : 'text-forest-700/70'}`}>
@@ -83,12 +83,12 @@ export default function ChatWindow({ fetchUrl, sendUrl, currentSenderRole, title
       <form onSubmit={handleSend} className="border-t border-forest-100 p-3 flex gap-2">
         <input
           value={input} onChange={(e) => setInput(e.target.value)}
-          placeholder="Ecris ton message..."
+          placeholder="Écris ton message..."
           className="flex-1 rounded-full border border-forest-100 px-4 py-2 text-sm focus:border-forest-500"
         />
         <button
           type="submit" disabled={sending || !input.trim()}
-          className="rounded-full bg-amber-500 text-forest-900 px-5 py-2 text-sm font-semibold hover:bg-amber-400 transition disabled:opacity-50"
+          className="rounded-full bg-[var(--portal-accent)] text-white px-5 py-2 text-sm font-semibold hover:brightness-90 transition disabled:opacity-50"
         >
           Envoyer
         </button>

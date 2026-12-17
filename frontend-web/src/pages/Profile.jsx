@@ -1,8 +1,12 @@
 import { useEffect, useState } from 'react'
 import api, { getErrorMessage, getRole } from '../api/client'
+import Navbar from '../components/Navbar'
+import { PatientSidebarChrome } from '../components/PatientLayout'
+import PasswordInput from '../components/PasswordInput'
 
 export default function Profile() {
   const [profile, setProfile] = useState(null)
+  const [togglingTwoFactor, setTogglingTwoFactor] = useState(false)
   const [infoForm, setInfoForm] = useState({ full_name: '', phone: '', email: '', gender: '', residence: '' })
   const [passwordForm, setPasswordForm] = useState({ current_password: '', new_password: '', confirm_password: '' })
   const [error, setError] = useState('')
@@ -14,11 +18,23 @@ export default function Profile() {
   const [dependents, setDependents] = useState([])
   const [dependentForm, setDependentForm] = useState({ full_name: '', relation_type: '', date_of_birth: '' })
   const [savingDependent, setSavingDependent] = useState(false)
+
+  // NOUVEAU (demande explicite de M. Faustin: contact d'urgence AVEC
+  // numero de telephone - distinct de "Dependents" ci-dessus, qui sert a
+  // declarer des membres de la famille geres par ce compte, pas un
+  // contact a appeler en cas d'urgence).
+  const [emergencyContact, setEmergencyContact] = useState({ emergency_contact_name: '', emergency_contact_relation: '', emergency_contact_phone: '' })
+  const [savingEmergencyContact, setSavingEmergencyContact] = useState(false)
+  const [emergencyContactMessage, setEmergencyContactMessage] = useState('')
+
   const role = getRole()
 
   useEffect(() => {
     load()
-    if (role === 'patient') loadDependents()
+    if (role === 'patient') {
+      loadDependents()
+      loadEmergencyContact()
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -47,6 +63,34 @@ export default function Profile() {
     }
   }
 
+  async function loadEmergencyContact() {
+    try {
+      const { data } = await api.get('/patients/me')
+      setEmergencyContact({
+        emergency_contact_name: data.emergency_contact_name || '',
+        emergency_contact_relation: data.emergency_contact_relation || '',
+        emergency_contact_phone: data.emergency_contact_phone || '',
+      })
+    } catch (err) {
+      // silencieux
+    }
+  }
+
+  async function submitEmergencyContact(e) {
+    e.preventDefault()
+    setSavingEmergencyContact(true)
+    setEmergencyContactMessage('')
+    setError('')
+    try {
+      await api.patch('/patients/me/emergency-contact', emergencyContact)
+      setEmergencyContactMessage('Contact d\'urgence enregistré.')
+    } catch (err) {
+      setError(getErrorMessage(err, "Impossible d'enregistrer le contact d'urgence."))
+    } finally {
+      setSavingEmergencyContact(false)
+    }
+  }
+
   async function handleInfoSubmit(e) {
     e.preventDefault()
     setError('')
@@ -55,9 +99,9 @@ export default function Profile() {
     try {
       const { data } = await api.patch('/auth/me', infoForm)
       setProfile(data)
-      setInfoMessage('Informations mises a jour.')
+      setInfoMessage('Informations mises à jour.')
     } catch (err) {
-      setError(getErrorMessage(err, 'Impossible de mettre a jour tes informations.'))
+      setError(getErrorMessage(err, 'Impossible de mettre à jour tes informations.'))
     } finally {
       setSavingInfo(false)
     }
@@ -79,12 +123,24 @@ export default function Profile() {
         current_password: passwordForm.current_password,
         new_password: passwordForm.new_password,
       })
-      setPasswordMessage('Mot de passe modifie avec succes.')
+      setPasswordMessage('Mot de passe modifié avec succès.')
       setPasswordForm({ current_password: '', new_password: '', confirm_password: '' })
     } catch (err) {
       setError(getErrorMessage(err, 'Impossible de modifier le mot de passe.'))
     } finally {
       setSavingPassword(false)
+    }
+  }
+
+  async function toggleTwoFactor() {
+    setTogglingTwoFactor(true)
+    try {
+      await api.patch('/auth/2fa', { enabled: !profile.two_factor_enabled })
+      setProfile({ ...profile, two_factor_enabled: !profile.two_factor_enabled })
+    } catch (err) {
+      setError(getErrorMessage(err, 'Impossible de modifier ce réglage.'))
+    } finally {
+      setTogglingTwoFactor(false)
     }
   }
 
@@ -116,15 +172,30 @@ export default function Profile() {
     }
   }
 
-  if (!profile) {
+  // NOUVEAU (corrige une incoherence visuelle signalee): un patient garde
+  // desormais son menu lateral sur cette page, au lieu d'atterrir sur
+  // l'ancienne barre du haut comme avant ce correctif. Les autres roles
+  // (admin, super admin) gardent la presentation classique - ils n'ont pas
+  // de menu lateral "personnel" a preserver ici.
+  function withChrome(content) {
+    if (role === 'patient') return <PatientSidebarChrome>{content}</PatientSidebarChrome>
     return (
+      <div className="min-h-screen bg-paper">
+        <Navbar />
+        {content}
+      </div>
+    )
+  }
+
+  if (!profile) {
+    return withChrome(
       <div className="max-w-2xl mx-auto px-6 py-14">
         {error ? <p className="text-clay-600">{error}</p> : <p className="text-forest-700">Chargement...</p>}
       </div>
     )
   }
 
-  return (
+  return withChrome(
     <div className="max-w-2xl mx-auto px-6 py-14">
       <h1 className="font-display text-3xl font-semibold text-forest-900 mb-8">Mon profil</h1>
 
@@ -140,7 +211,7 @@ export default function Profile() {
               className="w-full rounded-lg border border-forest-100 px-4 py-2.5 focus:border-forest-500" />
           </div>
           <div>
-            <label className="block text-sm font-medium text-forest-900 mb-1">Telephone</label>
+            <label className="block text-sm font-medium text-forest-900 mb-1">Téléphone</label>
             <input value={infoForm.phone} onChange={(e) => setInfoForm({ ...infoForm, phone: e.target.value })}
               placeholder="+229 ..."
               className="w-full rounded-lg border border-forest-100 px-4 py-2.5 focus:border-forest-500" />
@@ -149,29 +220,52 @@ export default function Profile() {
             <label className="block text-sm font-medium text-forest-900 mb-1">Sexe</label>
             <select value={infoForm.gender} onChange={(e) => setInfoForm({ ...infoForm, gender: e.target.value })}
               className="w-full rounded-lg border border-forest-100 px-4 py-2.5 focus:border-forest-500 bg-white">
-              <option value="">Ne pas preciser</option>
+              <option value="">Ne pas préciser</option>
               <option value="femme">Femme</option>
               <option value="homme">Homme</option>
               <option value="autre">Autre</option>
             </select>
           </div>
           <div>
-            <label className="block text-sm font-medium text-forest-900 mb-1">Lieu de residence</label>
+            <label className="block text-sm font-medium text-forest-900 mb-1">Lieu de résidence</label>
             <input value={infoForm.residence} onChange={(e) => setInfoForm({ ...infoForm, residence: e.target.value })}
               placeholder="Ville, quartier..."
               className="w-full rounded-lg border border-forest-100 px-4 py-2.5 focus:border-forest-500" />
           </div>
           <div>
-            <label className="block text-sm font-medium text-forest-900 mb-1">Email</label>
+            <label className="block text-sm font-medium text-forest-900 mb-1">E-mail</label>
             <input required type="email" value={infoForm.email} onChange={(e) => setInfoForm({ ...infoForm, email: e.target.value })}
               className="w-full rounded-lg border border-forest-100 px-4 py-2.5 focus:border-forest-500" />
           </div>
           <button type="submit" disabled={savingInfo}
-            className="rounded-full bg-forest-700 text-white px-6 py-2.5 font-medium hover:bg-forest-900 transition disabled:opacity-50">
+            className="rounded-full bg-primary-700 text-white px-6 py-2.5 font-medium hover:bg-primary-900 transition disabled:opacity-50">
             {savingInfo ? 'Enregistrement...' : 'Enregistrer'}
           </button>
         </form>
       </section>
+
+      {role === 'patient' && (
+        <section className="mb-10">
+          <h2 className="font-display text-xl font-semibold text-forest-900 mb-1">Personne à contacter en cas d'urgence</h2>
+          <p className="text-sm text-forest-700 mb-4">Visible par le personnel médical qui te suit, pour pouvoir l'appeler si besoin.</p>
+          {emergencyContactMessage && <p className="text-forest-900 bg-forest-50 border border-forest-300 rounded-lg p-3 mb-3 text-sm">{emergencyContactMessage}</p>}
+          <form onSubmit={submitEmergencyContact} className="grid sm:grid-cols-3 gap-3 bg-white border border-forest-100 rounded-xl p-5">
+            <input placeholder="Nom complet" value={emergencyContact.emergency_contact_name}
+              onChange={(e) => setEmergencyContact({ ...emergencyContact, emergency_contact_name: e.target.value })}
+              className="rounded-lg border border-forest-100 px-3 py-2" />
+            <input placeholder="Relation (ex: Sœur, Époux)" value={emergencyContact.emergency_contact_relation}
+              onChange={(e) => setEmergencyContact({ ...emergencyContact, emergency_contact_relation: e.target.value })}
+              className="rounded-lg border border-forest-100 px-3 py-2" />
+            <input type="tel" placeholder="Numéro de téléphone" value={emergencyContact.emergency_contact_phone}
+              onChange={(e) => setEmergencyContact({ ...emergencyContact, emergency_contact_phone: e.target.value })}
+              className="rounded-lg border border-forest-100 px-3 py-2" />
+            <button type="submit" disabled={savingEmergencyContact}
+              className="sm:col-span-3 rounded-full bg-primary-700 text-white py-2.5 font-medium hover:bg-primary-900 transition disabled:opacity-50 justify-self-start px-6">
+              {savingEmergencyContact ? 'Enregistrement...' : 'Enregistrer'}
+            </button>
+          </form>
+        </section>
+      )}
 
       {role === 'patient' && (
         <section className="mb-10">
@@ -187,18 +281,18 @@ export default function Profile() {
               onChange={(e) => setDependentForm({ ...dependentForm, date_of_birth: e.target.value })}
               className="rounded-lg border border-forest-100 px-3 py-2" />
             <button type="submit" disabled={savingDependent}
-              className="sm:col-span-3 rounded-full bg-forest-700 text-white py-2.5 font-medium hover:bg-forest-900 transition disabled:opacity-50">
+              className="sm:col-span-3 rounded-full bg-primary-700 text-white py-2.5 font-medium hover:bg-primary-900 transition disabled:opacity-50">
               {savingDependent ? 'Ajout...' : 'Ajouter un proche'}
             </button>
           </form>
           <div className="space-y-2">
-            {dependents.length === 0 && <p className="text-forest-700 text-sm">Aucun proche ajoute pour le moment.</p>}
+            {dependents.length === 0 && <p className="text-forest-700 text-sm">Aucun proche ajouté pour le moment.</p>}
             {dependents.map((d) => (
               <div key={d.id} className="rounded-xl border border-forest-100 bg-white p-4 flex justify-between items-center">
                 <div>
                   <p className="text-forest-900 font-medium">{d.full_name}</p>
                   <p className="text-sm text-forest-700">
-                    {d.relation_type}{d.date_of_birth ? ` - ne(e) le ${new Date(d.date_of_birth).toLocaleDateString('fr-FR')}` : ''}
+                    {d.relation_type}{d.date_of_birth ? ` - né(e) le ${new Date(d.date_of_birth).toLocaleDateString('fr-FR')}` : ''}
                   </p>
                 </div>
                 <button onClick={() => handleRemoveDependent(d.id)}
@@ -217,20 +311,20 @@ export default function Profile() {
         <form onSubmit={handlePasswordSubmit} className="space-y-4 bg-white border border-forest-100 rounded-xl p-5">
           <div>
             <label className="block text-sm font-medium text-forest-900 mb-1">Mot de passe actuel</label>
-            <input required type="password" value={passwordForm.current_password}
+            <PasswordInput required  value={passwordForm.current_password}
               onChange={(e) => setPasswordForm({ ...passwordForm, current_password: e.target.value })}
               className="w-full rounded-lg border border-forest-100 px-4 py-2.5 focus:border-forest-500" />
           </div>
           <div>
             <label className="block text-sm font-medium text-forest-900 mb-1">Nouveau mot de passe</label>
-            <input required type="password" value={passwordForm.new_password}
+            <PasswordInput required  value={passwordForm.new_password}
               onChange={(e) => setPasswordForm({ ...passwordForm, new_password: e.target.value })}
               className="w-full rounded-lg border border-forest-100 px-4 py-2.5 focus:border-forest-500" />
-            <p className="text-xs text-forest-700 mt-1">Min. 8 caracteres, une majuscule, un chiffre.</p>
+            <p className="text-xs text-forest-700 mt-1">Min. 8 caractères, une majuscule, un chiffre.</p>
           </div>
           <div>
             <label className="block text-sm font-medium text-forest-900 mb-1">Confirmer le nouveau mot de passe</label>
-            <input required type="password" value={passwordForm.confirm_password}
+            <PasswordInput required  value={passwordForm.confirm_password}
               onChange={(e) => setPasswordForm({ ...passwordForm, confirm_password: e.target.value })}
               className="w-full rounded-lg border border-forest-100 px-4 py-2.5 focus:border-forest-500" />
           </div>
@@ -239,6 +333,27 @@ export default function Profile() {
             {savingPassword ? 'Modification...' : 'Modifier le mot de passe'}
           </button>
         </form>
+      </section>
+
+      {/* NOUVEAU (audit de securite complet, demande explicite de M.
+          Faustin): double authentification, activable par chaque
+          utilisateur sur son propre compte. */}
+      <section className="mt-10">
+        <h2 className="font-display text-xl font-semibold text-forest-900 mb-4">Double authentification</h2>
+        <div className="bg-white border border-forest-100 rounded-xl p-5 flex items-center justify-between">
+          <p className="text-sm text-forest-700 max-w-md">
+            {profile?.two_factor_enabled
+              ? 'Un code te sera envoyé par e-mail à chaque connexion, en plus de ton mot de passe.'
+              : 'Ajoute un code envoyé par e-mail à chaque connexion, pour protéger davantage ton compte.'}
+          </p>
+          <button
+            onClick={toggleTwoFactor}
+            disabled={togglingTwoFactor}
+            className={`text-sm px-4 py-2 rounded-full font-medium transition disabled:opacity-50 shrink-0 ml-4 ${profile?.two_factor_enabled ? 'bg-success-500/10 text-success-700' : 'border border-forest-300 text-forest-900 hover:bg-forest-50'}`}
+          >
+            {togglingTwoFactor ? '...' : profile?.two_factor_enabled ? 'Activée - désactiver' : 'Activer'}
+          </button>
+        </div>
       </section>
     </div>
   )

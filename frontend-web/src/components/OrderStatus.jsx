@@ -1,12 +1,12 @@
 const STATUS_LABELS = {
-  pending: 'En attente de verification',
-  awaiting_confirmation: 'A confirmer par toi',
-  confirmed: 'Confirmee',
-  preparing: 'En preparation',
-  ready: 'Prete',
+  pending: 'En attente de vérification',
+  awaiting_confirmation: 'À confirmer par toi',
+  confirmed: 'Confirmée',
+  preparing: 'En préparation',
+  ready: 'Prête',
   out_for_delivery: 'En livraison',
-  delivered: 'Livree',
-  cancelled: 'Annulee',
+  delivered: 'Livrée',
+  cancelled: 'Annulée',
 }
 
 const STATUS_COLORS = {
@@ -16,7 +16,7 @@ const STATUS_COLORS = {
   preparing: 'bg-amber-500/10 text-amber-600',
   ready: 'bg-amber-500/10 text-amber-600',
   out_for_delivery: 'bg-amber-500/10 text-amber-600',
-  delivered: 'bg-forest-500/10 text-forest-700',
+  delivered: 'bg-success-500/10 text-success-700',
   cancelled: 'bg-clay-500/10 text-clay-600',
 }
 
@@ -47,3 +47,34 @@ export const STAFF_ACTIONABLE_STATUSES = ['confirmed', 'preparing', 'ready', 'ou
 //    "confirmed" (etape deja passee, geree par /confirm) ni "pending"/
 //    "awaiting_confirmation" (gerees par /review, dediees au pharmacien).
 export const STAFF_UPDATABLE_STATUSES = ['preparing', 'ready', 'out_for_delivery', 'delivered', 'cancelled']
+
+// Chemin chronologique d'une commande APRES la confirmation du client (retour de
+// M. Faustin: "les etapes se selectionnent de facon chronologique, la pharmacie
+// n'a plus qu'a appuyer sur Mettre a jour"). Un retrait sur place n'a pas
+// d'etape "En livraison".
+const PICKUP_PATH = ['confirmed', 'preparing', 'ready', 'delivered']
+const DELIVERY_PATH = ['confirmed', 'preparing', 'ready', 'out_for_delivery', 'delivered']
+const pathFor = (deliveryMode) => (deliveryMode === 'delivery' ? DELIVERY_PATH : PICKUP_PATH)
+
+// Une commande a LIVRER ne peut pas etre preparee avant le paiement du client (verrou
+// du serveur): tant qu'elle n'est pas payee, la seule action possible est de l'annuler.
+// Une fois payee, elle passe toute seule a "Prete".
+const awaitingPayment = (status, deliveryMode, isPaid) => deliveryMode === 'delivery' && status === 'confirmed' && !isPaid
+export const isAwaitingPayment = awaitingPayment
+
+/** Etape suivante logique (celle qui est pre-selectionnee), ou '' s'il n'y en a plus. */
+export function nextStaffStatus(status, deliveryMode, isPaid = true) {
+  if (awaitingPayment(status, deliveryMode, isPaid)) return ''
+  const path = pathFor(deliveryMode)
+  const i = path.indexOf(status)
+  return i >= 0 && i < path.length - 1 ? path[i + 1] : ''
+}
+
+/** Statuts proposes dans le menu: uniquement les etapes a venir (jamais en arriere) + Annulee. */
+export function staffStatusOptions(status, deliveryMode, isPaid = true) {
+  if (awaitingPayment(status, deliveryMode, isPaid)) return ['cancelled']
+  const path = pathFor(deliveryMode)
+  const i = path.indexOf(status)
+  const forward = i >= 0 ? path.slice(i + 1) : []
+  return [...forward, 'cancelled']
+}

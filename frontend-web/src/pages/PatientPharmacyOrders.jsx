@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { MessageCircle } from 'lucide-react'
 import api, { getErrorMessage } from '../api/client'
 import { StatusBadge, RESERVATION_STEPS, RESERVATION_STATUS_LABELS } from '../components/OrderStatus'
 import StatusStepper from '../components/StatusStepper'
@@ -158,6 +160,16 @@ export default function PatientPharmacyOrders() {
               <p className="text-sm text-forest-700 mb-3">{o.delivery_mode === 'delivery' ? 'Livraison' : 'Retrait sur place'}</p>
               <StatusStepper steps={RESERVATION_STEPS} currentValue={o.status} labels={RESERVATION_STATUS_LABELS} />
 
+              {/* Retour de M. Faustin: pouvoir echanger par message avec la pharmacie
+                  qui traite sa commande (la conversation s'ouvre directement). */}
+              {o.status !== 'cancelled' && (
+                <Link to={`/messages?etablissement=${encodeURIComponent(o.establishment_id)}`}
+                  className="inline-flex items-center gap-2 mt-3 text-sm text-primary-700 hover:underline">
+                  <MessageCircle className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
+                  Écrire à la pharmacie
+                </Link>
+              )}
+
               {o.status === 'awaiting_confirmation' && (
                 <div className="mt-4 pt-4 border-t border-forest-100 bg-amber-50 -mx-4 px-4 pb-1 rounded-b-xl">
                   <p className="text-sm font-medium text-forest-900 mb-1">La pharmacie propose :</p>
@@ -216,7 +228,10 @@ export default function PatientPharmacyOrders() {
                 </p>
               )}
 
-              {(o.status === 'ready' || o.status === 'out_for_delivery') && (
+              {o.delivery_mode === 'delivery' && o.status === 'ready' && (
+                <p className="text-sm text-forest-700 mt-3">Ta commande est prête : elle va être livrée.</p>
+              )}
+              {((o.delivery_mode !== 'delivery' && o.status === 'ready') || (o.delivery_mode === 'delivery' && o.status === 'out_for_delivery')) && (
                 <div className="mt-3 pt-3 border-t border-forest-100">
                   <button onClick={() => markOrderReceived(o.id)} disabled={receivingOrderId === o.id}
                     className="rounded-full bg-primary-700 text-white px-5 py-1.5 text-sm font-medium hover:bg-primary-900 transition disabled:opacity-50">

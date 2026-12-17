@@ -1,3 +1,4 @@
+import FollowUpBooking from './FollowUpBooking'
 import { useEffect, useState } from 'react'
 import api, { getErrorMessage } from '../api/client'
 import { DocumentTypeBadge, SELECTABLE_DOCUMENT_TYPES, DOCUMENT_TYPE_LABELS } from './DocumentType'
@@ -394,6 +395,9 @@ export default function MyPatients({ initialPatientId }) {
 
                 {panelTab === 'consultation' && (
                   <div>
+                    {!detail.viewed_via_share_from && !detail.transferred_to && (
+                      <FollowUpBooking patientId={detail.id} patientName={detail.full_name} />
+                    )}
                     {/* NOUVEAU (demande M. Faustin, comme sur la maquette de
                         reference): elements cliniques - visibles par tout
                         medecin ayant acces au dossier, mais seul le medecin

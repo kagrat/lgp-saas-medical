@@ -27,13 +27,16 @@ def _load(name):
     return mod
 
 
-def test_migration_0002_copie_figee_identique_a_la_liste_du_code():
-    assert _load("0002_performance_indexes").INDEXES == HOT_INDEXES
+def test_migrations_d_index_couvrent_exactement_la_liste_du_code():
+    """0002 (copie figee) + 0004 = liste complete: aucun index declare sans migration."""
+    assert _load("0002_performance_indexes").INDEXES + _load("0004_dossier_indexes").INDEXES == HOT_INDEXES
 
 
 def test_chaine_de_migrations_lineaire():
-    m1, m2, m3 = _load("0001_baseline"), _load("0002_performance_indexes"), _load("0003_notification_links")
-    assert m1.down_revision is None and m2.down_revision == m1.revision and m3.down_revision == m2.revision
+    m1, m2, m3, m4 = (_load("0001_baseline"), _load("0002_performance_indexes"),
+                      _load("0003_notification_links"), _load("0004_dossier_indexes"))
+    assert m1.down_revision is None and m2.down_revision == m1.revision
+    assert m3.down_revision == m2.revision and m4.down_revision == m3.revision
 
 
 def test_chaque_index_cible_une_colonne_existante():

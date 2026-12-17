@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate, useSearchParams, Link } from 'react-router-dom'
 import api, { getErrorMessage } from '../api/client'
+import PasswordInput from '../components/PasswordInput'
 
 /**
  * NOUVEAU (mot de passe oublie): page ouverte via le lien recu par email
@@ -60,15 +61,15 @@ export default function ResetPassword() {
           <p className="text-forest-700 mb-4">Choisis un nouveau mot de passe (au moins 8 caractères, avec un chiffre et une majuscule).</p>
           <div>
             <label className="block text-sm font-medium text-forest-900 mb-1">Nouveau mot de passe</label>
-            <input
-              type="password" required value={newPassword} onChange={(e) => setNewPassword(e.target.value)}
+            <PasswordInput
+               required value={newPassword} onChange={(e) => setNewPassword(e.target.value)}
               className="w-full rounded-lg border border-forest-100 px-4 py-2.5 focus:border-forest-500"
             />
           </div>
           <div>
             <label className="block text-sm font-medium text-forest-900 mb-1">Confirme le mot de passe</label>
-            <input
-              type="password" required value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)}
+            <PasswordInput
+               required value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)}
               className="w-full rounded-lg border border-forest-100 px-4 py-2.5 focus:border-forest-500"
             />
           </div>

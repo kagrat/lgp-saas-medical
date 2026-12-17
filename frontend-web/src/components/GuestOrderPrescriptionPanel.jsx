@@ -38,7 +38,7 @@ export default function GuestOrderPrescriptionPanel({ reservation, onItemAdded }
   return (
     <div className="mb-4">
       <span className="inline-block text-xs px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-600 font-medium mb-2">
-        Commande invité (sans compte) - ordonnance envoyée
+        {reservation.is_guest_order ? 'Commande invité (sans compte) - ordonnance envoyée' : 'Ordonnance envoyée par le patient'}
       </span>
       {reservation.guest_prescription_image && (
         <img
