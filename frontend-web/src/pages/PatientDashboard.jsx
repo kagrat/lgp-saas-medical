@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import api, { getErrorMessage } from '../api/client'
 import { StatusBadge, RESERVATION_STEPS, RESERVATION_STATUS_LABELS } from '../components/OrderStatus'
 import { DocumentTypeBadge } from '../components/DocumentType'
@@ -107,7 +106,7 @@ export default function PatientDashboard() {
       await api.post(`/appointments/${id}/cancel`)
       await loadAppointments()
     } catch (err) {
-      setError("L'annulation a échoué.")
+      setError("L'annulation a echoue.")
     } finally {
       setCancellingId(null)
     }
@@ -146,7 +145,7 @@ export default function PatientDashboard() {
       await api.post(`/pharmacy/reservations/${orderId}/mark-received`)
       await loadOrders()
     } catch (err) {
-      setError(getErrorMessage(err, "Impossible de confirmer la réception de cette commande."))
+      setError(getErrorMessage(err, "Impossible de confirmer la reception de cette commande."))
     } finally {
       setReceivingOrderId(null)
     }
@@ -242,41 +241,29 @@ export default function PatientDashboard() {
               <div key={o.id} className="rounded-xl border border-forest-100 bg-white p-4">
                 <div className="mb-3">
                   <div className="flex items-center justify-between mb-2">
-                    <div className="space-y-0.5">
-                      {o.items.map((item) => (
-                        <p key={item.id} className="text-forest-900 font-medium">
-                          {item.quantity}x {item.medication_name} <span className="text-xs text-forest-700 font-normal">({item.medication_reference})</span>
-                        </p>
-                      ))}
-                    </div>
-                    <button onClick={() => toggleOrderHistory(o.id)} className="text-xs text-amber-600 hover:underline shrink-0 ml-3">
+                    <p className="text-forest-900 font-medium">{o.medication_name} <span className="text-xs text-forest-700 font-normal">({o.medication_reference})</span></p>
+                    <button onClick={() => toggleOrderHistory(o.id)} className="text-xs text-amber-600 hover:underline">
                       {expandedOrderId === o.id ? 'Masquer le suivi' : 'Voir le suivi'}
                     </button>
                   </div>
                   <p className="text-sm text-forest-700 mb-3">
-                    {o.delivery_mode === 'delivery' ? 'Livraison' : 'Retrait sur place'}
+                    Quantite demandee: {o.quantity} - {o.delivery_mode === 'delivery' ? 'Livraison' : 'Retrait sur place'}
                   </p>
                   <StatusStepper steps={RESERVATION_STEPS} currentValue={o.status} labels={RESERVATION_STATUS_LABELS} />
 
                   {o.status === 'awaiting_confirmation' && (
                     <div className="mt-4 pt-4 border-t border-forest-100 bg-amber-50 -mx-4 px-4 pb-1 rounded-b-xl">
                       <p className="text-sm font-medium text-forest-900 mb-1">La pharmacie propose :</p>
-                      <div className="text-sm text-forest-700 mb-2">
-                        {o.items.map((item) => (
-                          <p key={item.id}>
-                            {item.medication_name}: {item.confirmed_quantity} unite(s) a {item.confirmed_unit_price?.toLocaleString('fr-FR')} FCFA piece
-                          </p>
-                        ))}
-                      </div>
-                      {o.total_amount !== null && o.total_amount !== undefined && (
-                        <p className="text-sm text-forest-900 font-medium mb-3">Total: {o.total_amount.toLocaleString('fr-FR')} FCFA</p>
-                      )}
+                      <p className="text-sm text-forest-700 mb-3">
+                        {o.confirmed_quantity} unite(s) a {o.confirmed_unit_price?.toLocaleString('fr-FR')} FCFA piece
+                        {' '}- Total: {((o.confirmed_quantity || 0) * (o.confirmed_unit_price || 0)).toLocaleString('fr-FR')} FCFA
+                      </p>
                       {o.pharmacist_note && <p className="text-sm text-forest-700 italic mb-3">Note: {o.pharmacist_note}</p>}
                       <div className="flex gap-2 pb-3">
                         <button
                           onClick={() => confirmOrder(o.id)}
                           disabled={confirmingOrderId === o.id}
-                          className="rounded-full bg-primary-700 text-white px-5 py-1.5 text-sm font-medium hover:bg-primary-900 transition disabled:opacity-50"
+                          className="rounded-full bg-forest-700 text-white px-5 py-1.5 text-sm font-medium hover:bg-forest-900 transition disabled:opacity-50"
                         >
                           {confirmingOrderId === o.id ? '...' : 'Confirmer'}
                         </button>
@@ -305,7 +292,7 @@ export default function PatientDashboard() {
                       <button
                         onClick={() => markOrderReceived(o.id)}
                         disabled={receivingOrderId === o.id}
-                        className="rounded-full bg-primary-700 text-white px-5 py-1.5 text-sm font-medium hover:bg-primary-900 transition disabled:opacity-50"
+                        className="rounded-full bg-forest-700 text-white px-5 py-1.5 text-sm font-medium hover:bg-forest-900 transition disabled:opacity-50"
                       >
                         {receivingOrderId === o.id ? '...' : "J'ai recu ma commande"}
                       </button>
@@ -348,7 +335,7 @@ export default function PatientDashboard() {
                 {t.results_text && (
                   <div className="mt-2 pt-2 border-t border-forest-100">
                     <div className="flex items-center justify-between mb-1">
-                      <p className="text-sm text-forest-900 font-medium">Résultats:</p>
+                      <p className="text-sm text-forest-900 font-medium">Resultats:</p>
                       <button onClick={() => downloadLabResultPdf(t)} className="text-xs text-amber-600 hover:underline">
                         Telecharger PDF
                       </button>
@@ -367,9 +354,9 @@ export default function PatientDashboard() {
 
       {healthRecords.length > 0 && (
         <section className="mb-10">
-          <h2 className="font-display text-xl font-semibold text-forest-900 mb-4">Mon dossier de santé</h2>
+          <h2 className="font-display text-xl font-semibold text-forest-900 mb-4">Mon dossier de sante</h2>
           <p className="text-sm text-forest-700 mb-4">
-            Ordonnances, résultats et notes de consultation, tous établissements confondus.
+            Ordonnances, resultats et notes de consultation, tous etablissements confondus.
           </p>
           <div className="space-y-3">
             {healthRecords.map((doc) => (
@@ -387,19 +374,6 @@ export default function PatientDashboard() {
                 <p className="text-xs text-forest-700">
                   {doc.doctor_name} - {doc.establishment_name} - {new Date(doc.created_at).toLocaleDateString('fr-FR')}
                 </p>
-                {doc.document_type === 'prescription' && doc.prescription_items && doc.prescription_items.length > 0 && (
-                  <div className="mt-3 pt-3 border-t border-forest-100">
-                    <p className="text-xs text-forest-700 mb-2">
-                      {doc.prescription_items.map((i) => i.medication_name).join(', ')}
-                    </p>
-                    <button
-                      onClick={() => navigate('/pharmacie', { state: { prescriptionDocumentId: doc.id, prescriptionItems: doc.prescription_items } })}
-                      className="rounded-full bg-amber-500 text-forest-900 px-4 py-1.5 text-sm font-semibold hover:bg-amber-400 transition"
-                    >
-                      Commander en pharmacie
-                    </button>
-                  </div>
-                )}
               </div>
             ))}
           </div>
@@ -408,9 +382,9 @@ export default function PatientDashboard() {
 
       {reviewable.length > 0 && (
         <section className="mb-10">
-          <h2 className="font-display text-xl font-semibold text-forest-900 mb-4">Note tes médecins</h2>
+          <h2 className="font-display text-xl font-semibold text-forest-900 mb-4">Note tes medecins</h2>
           <p className="text-sm text-forest-700 mb-4">
-            Tu peux laisser un avis pour chaque médecin avec qui tu as eu un rendez-vous termine.
+            Tu peux laisser un avis pour chaque medecin avec qui tu as eu un rendez-vous termine.
           </p>
           {reviewMessage && <p className="text-forest-900 bg-forest-50 border border-forest-300 rounded-xl p-3 mb-4 text-sm">{reviewMessage}</p>}
           <div className="space-y-4">

@@ -1,18 +1,8 @@
 import { useEffect, useState } from 'react'
-import { Calendar, Users, Clock, UserPlus, CalendarPlus, MessageCircle, MessageSquare } from 'lucide-react'
 import api, { getErrorMessage } from '../api/client'
 import { AppointmentStatusBadge } from '../components/AppointmentStatusUI'
 import FilterTabs from '../components/FilterTabs'
 import PatientDirectory from '../components/PatientDirectory'
-import WalkInPatientForm from '../components/WalkInPatientForm'
-import CompleteRegistrationForm from '../components/CompleteRegistrationForm'
-import ReceptionBookAppointment from '../components/ReceptionBookAppointment'
-import MySchedule from '../components/MySchedule'
-import InternalMessaging from '../components/InternalMessaging'
-import PatientMessaging from '../components/PatientMessaging'
-import NotificationBell from '../components/NotificationBell'
-import UserProfileBadge from '../components/UserProfileBadge'
-import SidebarLayout from '../components/SidebarLayout'
 
 export default function DesktopSecretaryDashboard() {
   const [establishment, setEstablishment] = useState(null)
@@ -37,7 +27,7 @@ export default function DesktopSecretaryDashboard() {
       const { data } = await api.get('/establishments/me')
       setEstablishment(data)
     } catch (err) {
-      setError(getErrorMessage(err, "Impossible de charger les informations de l'établissement."))
+      setError(getErrorMessage(err, "Impossible de charger les informations de l'etablissement."))
     }
   }
 
@@ -57,7 +47,7 @@ export default function DesktopSecretaryDashboard() {
       await api.post(`/appointments/${appointmentId}/arrive`)
       await loadAppointments()
     } catch (err) {
-      setError(getErrorMessage(err, "Impossible de marquer ce rendez-vous comme arrivé."))
+      setError(getErrorMessage(err, "Impossible de marquer ce rendez-vous comme arrive."))
     } finally {
       setArrivingId(null)
     }
@@ -70,7 +60,7 @@ export default function DesktopSecretaryDashboard() {
       await api.post(`/appointments/${appointmentId}/complete`)
       await loadAppointments()
     } catch (err) {
-      setError(getErrorMessage(err, "Impossible de marquer ce rendez-vous comme terminé."))
+      setError(getErrorMessage(err, "Impossible de marquer ce rendez-vous comme termine."))
     } finally {
       setCompletingId(null)
     }
@@ -109,42 +99,44 @@ export default function DesktopSecretaryDashboard() {
   }
 
   const tabs = [
-    { id: 'appointments', label: 'Rendez-vous', icon: Calendar },
-    { id: 'patients', label: 'Patients', icon: Users },
-    { id: 'nouveau-patient', label: 'Nouveau patient', icon: UserPlus },
-    { id: 'prendre-rendez-vous', label: 'Prendre rendez-vous', icon: CalendarPlus },
-    { id: 'schedule', label: 'Mon planning', icon: Clock },
-    { id: 'messages', label: 'Messages', icon: MessageSquare },
-    { id: 'internal-messages', label: 'Messagerie interne', icon: MessageCircle },
+    { id: 'appointments', label: 'Rendez-vous' },
+    { id: 'patients', label: 'Patients' },
   ]
 
   const appointmentFilterOptions = [
     { value: 'all', label: 'Tous' },
-    { value: 'confirmed', label: 'Confirmés' },
-    { value: 'arrived', label: 'Arrivés' },
-    { value: 'completed', label: 'Terminés' },
-    { value: 'cancelled', label: 'Annulés' },
+    { value: 'confirmed', label: 'Confirmes' },
+    { value: 'arrived', label: 'Arrives' },
+    { value: 'completed', label: 'Termines' },
+    { value: 'cancelled', label: 'Annules' },
   ]
   const filteredAppointments = appointmentFilter === 'all' ? appointments : appointments.filter((a) => a.status === appointmentFilter)
 
   return (
-    <SidebarLayout
-      portalLabel="Portail Secrétariat"
-      title={establishment ? establishment.name : 'Chargement...'}
-      subtitle="Tous les rendez-vous de l'établissement."
-      tabs={tabs}
-      activeTab={tab}
-      onTabChange={(id) => { setTab(id); setError('') }}
-      accentColor="bg-primary-500"
-      headerRight={<div className="flex items-center gap-4"><NotificationBell /><UserProfileBadge /></div>}
-    >
+    <div className="max-w-5xl mx-auto px-6 py-14">
+      <h1 className="font-display text-3xl font-semibold text-forest-900 mb-2">
+        {establishment ? establishment.name : 'Chargement...'}
+      </h1>
+      <p className="text-forest-700 mb-8">Ton espace secretariat - tous les rendez-vous de l'etablissement.</p>
+
+      <div className="flex gap-2 mb-8 border-b border-forest-100 flex-wrap">
+        {tabs.map((t) => (
+          <button
+            key={t.id} onClick={() => setTab(t.id)}
+            className={`px-4 py-2 font-medium border-b-2 -mb-px transition ${tab === t.id ? 'border-amber-500 text-forest-900' : 'border-transparent text-forest-700 hover:text-forest-900'}`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
       {error && <p className="text-clay-600 mb-6">{error}</p>}
 
       {tab === 'appointments' && (
         <div>
           <FilterTabs options={appointmentFilterOptions} active={appointmentFilter} onChange={setAppointmentFilter} />
           <div className="space-y-2">
-            {filteredAppointments.length === 0 && <p className="text-forest-700">Aucun rendez-vous dans cette catégorie.</p>}
+            {filteredAppointments.length === 0 && <p className="text-forest-700">Aucun rendez-vous dans cette categorie.</p>}
             {filteredAppointments.map((a) => (
               <div key={a.id} className="rounded-xl border border-forest-100 bg-white p-4">
                 <div className="flex justify-between items-center flex-wrap gap-2">
@@ -161,7 +153,7 @@ export default function DesktopSecretaryDashboard() {
                           disabled={arrivingId === a.id}
                           className="text-sm rounded-full border border-forest-300 px-4 py-1.5 hover:bg-forest-50 transition disabled:opacity-50"
                         >
-                          {arrivingId === a.id ? '...' : 'Marquer arrivé'}
+                          {arrivingId === a.id ? '...' : 'Marquer arrive'}
                         </button>
                         <button
                           onClick={() => toggleReschedule(a.id)}
@@ -176,9 +168,9 @@ export default function DesktopSecretaryDashboard() {
                         <button
                           onClick={() => markCompleted(a.id)}
                           disabled={completingId === a.id}
-                          className="text-sm rounded-full bg-[var(--portal-accent)] text-white px-4 py-1.5 hover:brightness-90 transition disabled:opacity-50"
+                          className="text-sm rounded-full bg-forest-700 text-white px-4 py-1.5 hover:bg-forest-900 transition disabled:opacity-50"
                         >
-                          {completingId === a.id ? 'Mise à jour...' : 'Marquer terminé'}
+                          {completingId === a.id ? 'Mise a jour...' : 'Marquer termine'}
                         </button>
                         <button
                           onClick={() => cancelAppointment(a.id)}
@@ -201,7 +193,7 @@ export default function DesktopSecretaryDashboard() {
                         className="rounded-lg border border-forest-100 px-3 py-1.5 text-sm" />
                     </div>
                     <button onClick={() => submitReschedule(a.id)}
-                      className="rounded-full bg-[var(--portal-accent)] text-white px-4 py-1.5 text-sm font-semibold hover:brightness-90 transition">
+                      className="rounded-full bg-amber-500 text-forest-900 px-4 py-1.5 text-sm font-semibold hover:bg-amber-400 transition">
                       Confirmer le report
                     </button>
                   </div>
@@ -213,21 +205,6 @@ export default function DesktopSecretaryDashboard() {
       )}
 
       {tab === 'patients' && <PatientDirectory />}
-
-      {tab === 'nouveau-patient' && (
-        <div className="space-y-6">
-          <WalkInPatientForm />
-          <CompleteRegistrationForm />
-        </div>
-      )}
-
-      {tab === 'prendre-rendez-vous' && <ReceptionBookAppointment />}
-
-      {tab === 'schedule' && <MySchedule />}
-
-      {tab === 'messages' && <PatientMessaging />}
-
-      {tab === 'internal-messages' && <InternalMessaging />}
-    </SidebarLayout>
+    </div>
   )
 }

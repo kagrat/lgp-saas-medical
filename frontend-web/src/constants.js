@@ -5,16 +5,16 @@
 // recherche par specialite ne trouverait jamais les medecins crees
 // avec un libelle different, ex: "Dentiste" vs "dentiste").
 export const SPECIALTIES = [
-  'Généraliste',
+  'Generaliste',
   'Dentiste',
   'Chirurgien',
   'Ophtalmologue',
-  'Pédiatre',
-  'Gynécologue',
+  'Pediatre',
+  'Gynecologue',
   'Cardiologue',
   'Dermatologue',
   'ORL',
-  'Kinésithérapeute',
+  'Kinesitherapeute',
   'Psychiatre',
   'Radiologue',
   'Urologue',

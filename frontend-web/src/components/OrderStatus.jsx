@@ -1,12 +1,12 @@
 const STATUS_LABELS = {
-  pending: 'En attente de vérification',
-  awaiting_confirmation: 'À confirmer par toi',
-  confirmed: 'Confirmée',
-  preparing: 'En préparation',
-  ready: 'Prête',
+  pending: 'En attente de verification',
+  awaiting_confirmation: 'A confirmer par toi',
+  confirmed: 'Confirmee',
+  preparing: 'En preparation',
+  ready: 'Prete',
   out_for_delivery: 'En livraison',
-  delivered: 'Livrée',
-  cancelled: 'Annulée',
+  delivered: 'Livree',
+  cancelled: 'Annulee',
 }
 
 const STATUS_COLORS = {
@@ -16,7 +16,7 @@ const STATUS_COLORS = {
   preparing: 'bg-amber-500/10 text-amber-600',
   ready: 'bg-amber-500/10 text-amber-600',
   out_for_delivery: 'bg-amber-500/10 text-amber-600',
-  delivered: 'bg-success-500/10 text-success-700',
+  delivered: 'bg-forest-500/10 text-forest-700',
   cancelled: 'bg-clay-500/10 text-clay-600',
 }
 

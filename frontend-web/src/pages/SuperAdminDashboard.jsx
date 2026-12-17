@@ -42,7 +42,7 @@ export default function SuperAdminDashboard() {
       setTrends(trendsRes.data)
       setEstablishments(estRes.data)
     } catch (err) {
-      setError(getErrorMessage(err, 'Impossible de charger les données globales. Vérifie ta session Super Admin.'))
+      setError(getErrorMessage(err, 'Impossible de charger les donnees globales. Verifie ta session Super Admin.'))
     }
   }
 
@@ -84,7 +84,7 @@ export default function SuperAdminDashboard() {
       })
       await loadAll()
     } catch (err) {
-      setError(getErrorMessage(err, "Impossible de créer cet établissement."))
+      setError(getErrorMessage(err, "Impossible de creer cet etablissement."))
     }
   }
 
@@ -93,7 +93,7 @@ export default function SuperAdminDashboard() {
       await api.patch(`/establishments/${establishment.id}/status`, { is_active: !establishment.is_active })
       await loadAll()
     } catch (err) {
-      setError(getErrorMessage(err, "Impossible de mettre à jour le statut."))
+      setError(getErrorMessage(err, "Impossible de mettre a jour le statut."))
     }
   }
 
@@ -129,7 +129,7 @@ export default function SuperAdminDashboard() {
       setEditingId(null)
       await loadAll()
     } catch (err) {
-      setError(getErrorMessage(err, "Impossible de modifier cet établissement."))
+      setError(getErrorMessage(err, "Impossible de modifier cet etablissement."))
     } finally {
       setSavingEdit(false)
     }
@@ -146,7 +146,7 @@ export default function SuperAdminDashboard() {
 
       {stats && (
         <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-10">
-          <StatCard label="Établissements" value={stats.total_establishments} />
+          <StatCard label="Etablissements" value={stats.total_establishments} />
           <StatCard label="Actifs" value={stats.active_establishments} />
           <StatCard label="Suspendus" value={stats.suspended_establishments} highlight={stats.suspended_establishments > 0} />
           <StatCard label="RDV totaux" value={stats.total_appointments} />
@@ -181,14 +181,14 @@ export default function SuperAdminDashboard() {
         </div>
       )}
 
-      <h2 className="font-display text-xl font-semibold text-forest-900 mb-4">Ajouter un établissement adhérent</h2>
+      <h2 className="font-display text-xl font-semibold text-forest-900 mb-4">Ajouter un etablissement adherent</h2>
       <form onSubmit={handleCreate} className="grid sm:grid-cols-2 gap-3 bg-white border border-forest-100 rounded-xl p-5 mb-10">
-        <input required placeholder="Nom de l'établissement" value={newEstablishment.name}
+        <input required placeholder="Nom de l'etablissement" value={newEstablishment.name}
           onChange={(e) => setNewEstablishment({ ...newEstablishment, name: e.target.value })}
           className="rounded-lg border border-forest-100 px-3 py-2" />
         <select value={newEstablishment.type} onChange={(e) => setNewEstablishment({ ...newEstablishment, type: e.target.value })}
           className="rounded-lg border border-forest-100 px-3 py-2">
-          <option value="hopital">Hôpital</option>
+          <option value="hopital">Hopital</option>
           <option value="clinique">Clinique</option>
           <option value="pharmacie">Pharmacie</option>
           <option value="laboratoire">Laboratoire</option>
@@ -210,21 +210,21 @@ export default function SuperAdminDashboard() {
         <p className="sm:col-span-2 text-xs text-forest-700 -mt-2">
           Laisse vide pour utiliser la position approximative de la ville.
         </p>
-        <input required placeholder="Nom admin établissement" value={newEstablishment.admin_full_name}
+        <input required placeholder="Nom admin etablissement" value={newEstablishment.admin_full_name}
           onChange={(e) => setNewEstablishment({ ...newEstablishment, admin_full_name: e.target.value })}
           className="rounded-lg border border-forest-100 px-3 py-2" />
-        <input required type="email" placeholder="E-mail admin" value={newEstablishment.admin_email}
+        <input required type="email" placeholder="Email admin" value={newEstablishment.admin_email}
           onChange={(e) => setNewEstablishment({ ...newEstablishment, admin_email: e.target.value })}
           className="rounded-lg border border-forest-100 px-3 py-2" />
         <input required type="password" placeholder="Mot de passe temporaire" value={newEstablishment.admin_password}
           onChange={(e) => setNewEstablishment({ ...newEstablishment, admin_password: e.target.value })}
           className="rounded-lg border border-forest-100 px-3 py-2 sm:col-span-2" />
-        <button type="submit" className="sm:col-span-2 rounded-full bg-primary-700 text-white py-2.5 font-medium hover:bg-primary-900 transition">
-          Créer l'établissement
+        <button type="submit" className="sm:col-span-2 rounded-full bg-forest-700 text-white py-2.5 font-medium hover:bg-forest-900 transition">
+          Creer l'etablissement
         </button>
       </form>
 
-      <h2 className="font-display text-xl font-semibold text-forest-900 mb-4">Établissements adhérents</h2>
+      <h2 className="font-display text-xl font-semibold text-forest-900 mb-4">Etablissements adherents</h2>
       <div className="space-y-2 mb-10">
         {establishments.map((est) => (
           <div key={est.id} className="rounded-xl border border-forest-100 bg-white p-4">
@@ -234,7 +234,7 @@ export default function SuperAdminDashboard() {
                   placeholder="Nom" className="rounded-lg border border-forest-100 px-3 py-2" />
                 <select value={editForm.type} onChange={(e) => setEditForm({ ...editForm, type: e.target.value })}
                   className="rounded-lg border border-forest-100 px-3 py-2">
-                  <option value="hopital">Hôpital</option>
+                  <option value="hopital">Hopital</option>
                   <option value="clinique">Clinique</option>
                   <option value="pharmacie">Pharmacie</option>
                   <option value="laboratoire">Laboratoire</option>
@@ -251,7 +251,7 @@ export default function SuperAdminDashboard() {
                   placeholder="Longitude" className="rounded-lg border border-forest-100 px-3 py-2" />
                 <div className="sm:col-span-2 flex gap-2">
                   <button onClick={() => saveEdit(est.id)} disabled={savingEdit}
-                    className="rounded-full bg-primary-700 text-white px-5 py-1.5 text-sm font-medium hover:bg-primary-900 transition disabled:opacity-50">
+                    className="rounded-full bg-forest-700 text-white px-5 py-1.5 text-sm font-medium hover:bg-forest-900 transition disabled:opacity-50">
                     {savingEdit ? 'Enregistrement...' : 'Enregistrer'}
                   </button>
                   <button onClick={cancelEdit}
@@ -274,10 +274,10 @@ export default function SuperAdminDashboard() {
                   <button
                     onClick={() => toggleActive(est)}
                     className={`text-sm px-4 py-1.5 rounded-full font-medium transition ${
-                      est.is_active ? 'border border-clay-500 text-clay-600 hover:bg-clay-500 hover:text-white' : 'bg-primary-700 text-white hover:bg-primary-900'
+                      est.is_active ? 'border border-clay-500 text-clay-600 hover:bg-clay-500 hover:text-white' : 'bg-forest-700 text-white hover:bg-forest-900'
                     }`}
                   >
-                    {est.is_active ? 'Suspendre' : 'Réactiver'}
+                    {est.is_active ? 'Suspendre' : 'Reactiver'}
                   </button>
                 </div>
               </div>
@@ -287,7 +287,7 @@ export default function SuperAdminDashboard() {
       </div>
        
       <div className="flex items-center justify-between mb-4">
-  <h2 className="font-display text-xl font-semibold text-forest-900">Messages du support</h2>
+  <h2 className="font-display text-xl font-semibold text-forest-900">Messages support</h2>
   <button onClick={() => setShowSupportInbox(!showSupportInbox)}
     className="text-sm rounded-full border border-forest-300 px-4 py-1.5 hover:bg-forest-50 transition">
     {showSupportInbox ? 'Masquer' : 'Afficher'}
@@ -295,7 +295,7 @@ export default function SuperAdminDashboard() {
 </div>
 {showSupportInbox && <div className="mb-10"><SupportInbox /></div>}
       <div className="flex items-center justify-between mb-4">
-        <h2 className="font-display text-xl font-semibold text-forest-900">Paramètres généraux</h2>
+        <h2 className="font-display text-xl font-semibold text-forest-900">Parametres generaux</h2>
         <button onClick={() => setShowSettings(!showSettings)}
           className="text-sm rounded-full border border-forest-300 px-4 py-1.5 hover:bg-forest-50 transition">
           {showSettings ? 'Masquer' : 'Afficher'}
@@ -304,7 +304,7 @@ export default function SuperAdminDashboard() {
       {showSettings && <div className="mb-10"><PlatformSettingsPanel /></div>}
 
       <div className="flex items-center justify-between mb-4">
-        <h2 className="font-display text-xl font-semibold text-forest-900">Tables de la plateforme</h2>
+        <h2 className="font-display text-xl font-semibold text-forest-900">Tables plateforme</h2>
         <button onClick={() => setShowPlatformTables(!showPlatformTables)}
           className="text-sm rounded-full border border-forest-300 px-4 py-1.5 hover:bg-forest-50 transition">
           {showPlatformTables ? 'Masquer' : 'Afficher'}
@@ -322,7 +322,7 @@ export default function SuperAdminDashboard() {
       {showUsers && <div className="mb-10"><UserDirectory /></div>}
 
       <div className="flex items-center justify-between mb-4">
-        <h2 className="font-display text-xl font-semibold text-forest-900">Journal d'activité</h2>
+        <h2 className="font-display text-xl font-semibold text-forest-900">Journal d'activite</h2>
         <button onClick={() => setShowActivityLog(!showActivityLog)}
           className="text-sm rounded-full border border-forest-300 px-4 py-1.5 hover:bg-forest-50 transition">
           {showActivityLog ? 'Masquer' : 'Afficher'}

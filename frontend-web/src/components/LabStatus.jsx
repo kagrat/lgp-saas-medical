@@ -1,18 +1,18 @@
 const STATUS_LABELS = {
-  requested: 'Demandée',
-  sample_collected: 'Prélèvement fait',
+  requested: 'Demandee',
+  sample_collected: 'Prelevement fait',
   in_progress: 'En cours',
-  validated: 'Validée',
+  validated: 'Validee',
   delivered: 'Rendue',
-  cancelled: 'Annulée',
+  cancelled: 'Annulee',
 }
 
 const STATUS_COLORS = {
   requested: 'bg-forest-50 text-forest-700',
   sample_collected: 'bg-forest-50 text-forest-700',
   in_progress: 'bg-amber-500/10 text-amber-600',
-  validated: 'bg-success-500/10 text-success-700',
-  delivered: 'bg-success-500/10 text-success-700',
+  validated: 'bg-forest-500/10 text-forest-700',
+  delivered: 'bg-forest-500/10 text-forest-700',
   cancelled: 'bg-clay-500/10 text-clay-600',
 }
 

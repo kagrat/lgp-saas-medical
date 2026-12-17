@@ -10,25 +10,20 @@ un patient au hasard, uniquement ceux avec qui on a une consultation.
 """
 import uuid
 from datetime import datetime
-from app.timeutils import utcnow
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import case
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.ratelimit import rate_limit
 from app.models import (
     LabTestRequest, LabTestStatus, Establishment, EstablishmentType, Patient, Doctor, Appointment, User, UserRole,
-    MedicalDocument,
 )
 from app.schemas import (
     LabTestRequestCreate, LabTestRequestOut, LabTestStatusUpdate, LabOut,
     LabTestRegisterByStaff, LabStatsOut, LabReferralCreate,
 )
 from app.deps import require_roles
-from app.routers.notifications import create_lab_request_notification
 
 router = APIRouter(prefix="/lab", tags=["laboratoire"])
 
@@ -51,7 +46,6 @@ def _to_lab_test_out(request: LabTestRequest, db: Session) -> LabTestRequestOut:
         test_name=request.test_name,
         sample_type=request.sample_type,
         status=request.status,
-        priority=request.priority,
         scheduled_sample_at=request.scheduled_sample_at,
         sample_collected_at=request.sample_collected_at,
         results_text=request.results_text,
@@ -62,18 +56,14 @@ def _to_lab_test_out(request: LabTestRequest, db: Session) -> LabTestRequestOut:
     )
 
 
-@router.get("/search", response_model=list[LabOut], dependencies=[Depends(rate_limit("public-read", 120, 60))])
-def search_labs(city: Optional[str] = None, name: Optional[str] = None, db: Session = Depends(get_db)):
-    """NOUVEAU: recherche aussi par nom de laboratoire (demande M. Faustin),
-    en plus de la ville deja disponible."""
+@router.get("/search", response_model=list[LabOut])
+def search_labs(city: Optional[str] = None, db: Session = Depends(get_db)):
     query = db.query(Establishment).filter(
         Establishment.type == EstablishmentType.LABORATOIRE,
         Establishment.is_active == True,
     )
     if city:
         query = query.filter(Establishment.city.ilike(f"%{city}%"))
-    if name:
-        query = query.filter(Establishment.name.ilike(f"%{name}%"))
     return [LabOut(id=e.id, name=e.name, city=e.city, address=e.address) for e in query.limit(50).all()]
 
 
@@ -91,67 +81,35 @@ def request_test(payload: LabTestRequestCreate, db: Session = Depends(get_db),
     if not patient:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Dossier patient introuvable")
 
-    # CORRIGE (demande explicite de M. Faustin: le patient utilise une
-    # ordonnance pour commander lui-meme ses analyses) - verifie que ce
-    # document appartient bien A CE patient avant de le lier, pour
-    # eviter qu'un ID invente ou vole permette de referencer le dossier
-    # de quelqu'un d'autre.
-    if payload.source_document_id:
-        source_doc = (
-            db.query(MedicalDocument)
-            .join(Appointment, MedicalDocument.appointment_id == Appointment.id)
-            .filter(MedicalDocument.id == payload.source_document_id, Appointment.patient_id == patient.id)
-            .first()
-        )
-        if not source_doc:
-            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Cette ordonnance ne fait pas partie de ton dossier")
-
     lab_test = LabTestRequest(
         id=str(uuid.uuid4()), establishment_id=lab.id, patient_id=patient.id,
         test_name=payload.test_name, sample_type=payload.sample_type,
         scheduled_sample_at=payload.scheduled_sample_at,
-        source_document_id=payload.source_document_id,
     )
     db.add(lab_test)
-    # NOUVEAU (demande explicite de M. Faustin: "le laboratoire est
-    # alerte s'il y a une nouvelle analyse") - le laboratoire n'aurait
-    # sinon aucun moyen de savoir qu'une demande vient d'arriver, sans
-    # verifier manuellement la liste en permanence.
-    create_lab_request_notification(db, lab.id, payload.test_name, current_user.full_name)
     db.commit()
     db.refresh(lab_test)
     return _to_lab_test_out(lab_test, db)
 
 
-@router.post("/tests/register", response_model=list[LabTestRequestOut], status_code=status.HTTP_201_CREATED)
+@router.post("/tests/register", response_model=LabTestRequestOut, status_code=status.HTTP_201_CREATED)
 def register_test_by_staff(payload: LabTestRegisterByStaff, db: Session = Depends(get_db),
                             current_user: User = Depends(require_roles(
                                 UserRole.ESTABLISHMENT_ADMIN, UserRole.LAB_TECHNICIAN))):
-    """
-    ELARGI (demande M. Faustin): enregistre PLUSIEURS analyses en une
-    seule fois pour un patient present sur place, toutes dans la MEME
-    transaction - soit toutes reussissent, soit aucune (pas de risque
-    d'enregistrer 2 analyses sur 3 puis d'echouer sur la derniere).
-    """
     patient = db.query(Patient).filter(Patient.id == payload.patient_id).first()
     if not patient:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Patient introuvable")
 
-    lab_tests = []
-    for item in payload.tests:
-        lab_test = LabTestRequest(
-            id=str(uuid.uuid4()), establishment_id=current_user.establishment_id, patient_id=patient.id,
-            test_name=item.test_name, sample_type=item.sample_type, priority=item.priority,
-            status=LabTestStatus.SAMPLE_COLLECTED,
-            sample_collected_at=utcnow(),
-        )
-        db.add(lab_test)
-        lab_tests.append(lab_test)
-
+    lab_test = LabTestRequest(
+        id=str(uuid.uuid4()), establishment_id=current_user.establishment_id, patient_id=patient.id,
+        test_name=payload.test_name, sample_type=payload.sample_type,
+        status=LabTestStatus.SAMPLE_COLLECTED,
+        sample_collected_at=datetime.utcnow(),
+    )
+    db.add(lab_test)
     db.commit()
-    for lab_test in lab_tests:
-        db.refresh(lab_test)
-    return [_to_lab_test_out(lab_test, db) for lab_test in lab_tests]
+    db.refresh(lab_test)
+    return _to_lab_test_out(lab_test, db)
 
 
 @router.post("/tests/refer", response_model=LabTestRequestOut, status_code=status.HTTP_201_CREATED)
@@ -167,7 +125,7 @@ def refer_test_to_lab(payload: LabReferralCreate, db: Session = Depends(get_db),
     if not appointment:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Rendez-vous introuvable")
     if appointment.establishment_id != current_user.establishment_id:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Accès refusé à ce rendez-vous")
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Acces refuse a ce rendez-vous")
 
     referring_doctor_id = None
     if current_user.role == UserRole.DOCTOR:
@@ -188,12 +146,11 @@ def refer_test_to_lab(payload: LabReferralCreate, db: Session = Depends(get_db),
 
     lab_test = LabTestRequest(
         id=str(uuid.uuid4()), establishment_id=lab.id, patient_id=appointment.patient_id,
-        test_name=payload.test_name, sample_type=payload.sample_type, priority=payload.priority,
+        test_name=payload.test_name, sample_type=payload.sample_type,
         referred_by_establishment_id=current_user.establishment_id,
         referred_by_doctor_id=referring_doctor_id,
     )
     db.add(lab_test)
-    create_lab_request_notification(db, lab.id, payload.test_name, appointment.patient.user.full_name)
     db.commit()
     db.refresh(lab_test)
     return _to_lab_test_out(lab_test, db)
@@ -218,21 +175,10 @@ def my_lab_tests(db: Session = Depends(get_db),
 def establishment_lab_tests(db: Session = Depends(get_db),
                              current_user: User = Depends(require_roles(
                                  UserRole.ESTABLISHMENT_ADMIN, UserRole.LAB_TECHNICIAN))):
-    """
-    CORRIGE (lacune identifiee lors d'un audit complet): le champ priorite
-    existait desormais, mais la liste restait triee uniquement par date de
-    creation - une analyse urgente arrivee apres 10 analyses de routine se
-    serait retrouvee derriere elles, rendant la priorite purement
-    cosmetique. Les analyses urgentes remontent maintenant TOUJOURS en
-    tete de liste, peu importe quand elles ont ete creees.
-    """
     tests = (
         db.query(LabTestRequest)
         .filter(LabTestRequest.establishment_id == current_user.establishment_id)
-        .order_by(
-            case((LabTestRequest.priority == "urgent", 0), else_=1),
-            LabTestRequest.created_at.asc(),
-        )
+        .order_by(LabTestRequest.created_at.desc())
         .all()
     )
     return [_to_lab_test_out(t, db) for t in tests]
@@ -276,9 +222,9 @@ def update_lab_test_status(test_id: str, payload: LabTestStatusUpdate, db: Sessi
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Analyse introuvable")
 
     if payload.status == LabTestStatus.SAMPLE_COLLECTED and not test.sample_collected_at:
-        test.sample_collected_at = utcnow()
+        test.sample_collected_at = datetime.utcnow()
     if payload.status == LabTestStatus.VALIDATED and not test.results_validated_at:
-        test.results_validated_at = utcnow()
+        test.results_validated_at = datetime.utcnow()
 
     test.status = payload.status
     if payload.results_text is not None:

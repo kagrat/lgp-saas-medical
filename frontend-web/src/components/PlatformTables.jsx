@@ -7,7 +7,7 @@ import FilterTabs from './FilterTabs'
 const TABLES = [
   { value: 'appointments', label: 'Rendez-vous' },
   { value: 'orders', label: 'Commandes' },
-  { value: 'doctors', label: 'Médecins' },
+  { value: 'doctors', label: 'Medecins' },
   { value: 'pharmacies', label: 'Pharmacies' },
   { value: 'laboratories', label: 'Laboratoires' },
 ]
@@ -46,7 +46,7 @@ export default function PlatformTables() {
       {!loading && table === 'appointments' && (
         <TableView
           rows={rows}
-          columns={['Patient', 'Médecin', 'Établissement', 'Date', 'Statut']}
+          columns={['Patient', 'Medecin', 'Etablissement', 'Date', 'Statut']}
           render={(r) => [
             r.patient_name, r.doctor_name, r.establishment_name,
             new Date(r.scheduled_at).toLocaleString('fr-FR'),
@@ -58,7 +58,7 @@ export default function PlatformTables() {
       {!loading && table === 'orders' && (
         <TableView
           rows={rows}
-          columns={['Patient', 'Médicament', 'Établissement', 'Quantité', 'Statut']}
+          columns={['Patient', 'Medicament', 'Etablissement', 'Quantite', 'Statut']}
           render={(r) => [r.patient_name, r.medication_name, r.establishment_name, r.quantity, <StatusBadge status={r.status} />]}
         />
       )}
@@ -66,7 +66,7 @@ export default function PlatformTables() {
       {!loading && table === 'doctors' && (
         <TableView
           rows={rows}
-          columns={['Nom', 'Spécialité', 'Établissement', 'Statut']}
+          columns={['Nom', 'Specialite', 'Etablissement', 'Statut']}
           render={(r) => [r.full_name, r.specialty, r.establishment_name, r.is_active ? 'Actif' : 'Inactif']}
         />
       )}
@@ -99,7 +99,7 @@ function TableView({ rows, columns, render }) {
           ))}
         </tbody>
       </table>
-      {rows.length === 0 && <p className="text-forest-700 p-4">Aucune donnée.</p>}
+      {rows.length === 0 && <p className="text-forest-700 p-4">Aucune donnee.</p>}
     </div>
   )
 }

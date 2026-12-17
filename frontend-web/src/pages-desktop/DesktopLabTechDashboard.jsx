@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { FlaskConical, Clipboard, MessageSquare, Clock } from 'lucide-react'
 import api, { getErrorMessage } from '../api/client'
 import { LabStatsCards, RegisterTestByStaff } from '../components/LabStaffTools'
 import { LAB_STATUSES, LAB_STATUS_LABELS, LAB_STEPS } from '../components/LabStatus'
@@ -7,16 +6,12 @@ import FilterTabs from '../components/FilterTabs'
 import StatusStepper from '../components/StatusStepper'
 import LabCatalogManager from '../components/LabCatalogManager'
 import ChatWindow from '../components/ChatWindow'
-import MySchedule from '../components/MySchedule'
-import SidebarLayout from '../components/SidebarLayout'
-import NotificationBell from '../components/NotificationBell'
-import UserProfileBadge from '../components/UserProfileBadge'
 
 export default function DesktopLabTechDashboard() {
   const [establishment, setEstablishment] = useState(null)
   const [tab, setTab] = useState('analyses')
   const [labTests, setLabTests] = useState([])
-  const [labFilter, setLabFilter] = useState('requested')
+  const [labFilter, setLabFilter] = useState('all')
   const [conversations, setConversations] = useState([])
   const [selectedPatientId, setSelectedPatientId] = useState(null)
   const [error, setError] = useState('')
@@ -37,7 +32,7 @@ export default function DesktopLabTechDashboard() {
       const { data } = await api.get('/establishments/me')
       setEstablishment(data)
     } catch (err) {
-      setError(getErrorMessage(err, "Impossible de charger les informations de l'établissement."))
+      setError(getErrorMessage(err, "Impossible de charger les informations de l'etablissement."))
     }
   }
 
@@ -81,17 +76,16 @@ export default function DesktopLabTechDashboard() {
       })
       await loadLabTests()
     } catch (err) {
-      setError(getErrorMessage(err, "Impossible de mettre à jour cette analyse."))
+      setError(getErrorMessage(err, "Impossible de mettre a jour cette analyse."))
     } finally {
       setUpdatingLabId(null)
     }
   }
 
   const tabs = [
-    { id: 'analyses', label: 'Analyses', icon: FlaskConical },
-    { id: 'catalog', label: 'Catalogue', icon: Clipboard },
-    { id: 'messages', label: 'Messages', icon: MessageSquare },
-    { id: 'schedule', label: 'Mon planning', icon: Clock },
+    { id: 'analyses', label: 'Analyses' },
+    { id: 'catalog', label: 'Catalogue' },
+    { id: 'messages', label: 'Messages' },
   ]
 
   const labFilterOptions = [{ value: 'all', label: 'Tous' }, ...LAB_STATUSES.map((s) => ({ value: s, label: LAB_STATUS_LABELS[s] }))]
@@ -99,16 +93,23 @@ export default function DesktopLabTechDashboard() {
   const selectedConversation = conversations.find((c) => c.patient_id === selectedPatientId)
 
   return (
-    <SidebarLayout
-      portalLabel="Portail Laboratoire"
-      title={establishment ? establishment.name : 'Chargement...'}
-      subtitle="Ton espace technicien laboratoire."
-      tabs={tabs}
-      activeTab={tab}
-      onTabChange={(id) => { setTab(id); setError('') }}
-      accentColor="bg-secondary-900"
-      headerRight={<div className="flex items-center gap-4"><NotificationBell /><UserProfileBadge /></div>}
-    >
+    <div className="max-w-5xl mx-auto px-6 py-14">
+      <h1 className="font-display text-3xl font-semibold text-forest-900 mb-2">
+        {establishment ? establishment.name : 'Chargement...'}
+      </h1>
+      <p className="text-forest-700 mb-8">Ton espace technicien laboratoire.</p>
+
+      <div className="flex gap-2 mb-8 border-b border-forest-100 flex-wrap">
+        {tabs.map((t) => (
+          <button
+            key={t.id} onClick={() => setTab(t.id)}
+            className={`px-4 py-2 font-medium border-b-2 -mb-px transition ${tab === t.id ? 'border-amber-500 text-forest-900' : 'border-transparent text-forest-700 hover:text-forest-900'}`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
       {error && <p className="text-clay-600 mb-6">{error}</p>}
 
       {tab === 'analyses' && (
@@ -117,24 +118,19 @@ export default function DesktopLabTechDashboard() {
           <RegisterTestByStaff onRegistered={loadLabTests} />
           <FilterTabs options={labFilterOptions} active={labFilter} onChange={setLabFilter} />
           <div className="space-y-3">
-            {filteredLabTests.length === 0 && <p className="text-forest-700">Aucune analyse dans cette catégorie.</p>}
+            {filteredLabTests.length === 0 && <p className="text-forest-700">Aucune analyse dans cette categorie.</p>}
             {filteredLabTests.map((t) => (
-              <div key={t.id} className={`rounded-xl border p-4 ${t.priority === 'urgent' ? 'border-clay-500 bg-clay-500/5' : 'border-forest-100 bg-white'}`}>
+              <div key={t.id} className="rounded-xl border border-forest-100 bg-white p-4">
                 <div className="mb-3">
-                  <p className="text-forest-900 font-medium">
-                    {t.test_name}
-                    {t.priority === 'urgent' && (
-                      <span className="ml-2 text-xs px-2 py-0.5 rounded-full bg-clay-600 text-white font-semibold">URGENT</span>
-                    )}
-                  </p>
+                  <p className="text-forest-900 font-medium">{t.test_name}</p>
                   {t.referred_by_establishment_name && (
                     <p className="text-xs text-amber-600">
-                      Orientée par {t.referred_by_doctor_name || 'un médecin'} - {t.referred_by_establishment_name}
+                      Orientee par {t.referred_by_doctor_name || 'un medecin'} - {t.referred_by_establishment_name}
                     </p>
                   )}
-                  {t.sample_type && <p className="text-sm text-forest-700">Prélèvement: {t.sample_type}</p>}
+                  {t.sample_type && <p className="text-sm text-forest-700">Prelevement: {t.sample_type}</p>}
                   {t.sample_collected_at && (
-                    <p className="text-xs text-forest-700 mb-3">Prélevé le {new Date(t.sample_collected_at).toLocaleString('fr-FR')}</p>
+                    <p className="text-xs text-forest-700 mb-3">Preleve le {new Date(t.sample_collected_at).toLocaleString('fr-FR')}</p>
                   )}
                   <StatusStepper steps={LAB_STEPS} currentValue={t.status} labels={LAB_STATUS_LABELS} />
                 </div>
@@ -154,7 +150,7 @@ export default function DesktopLabTechDashboard() {
                   />
                 </div>
                 <textarea
-                  placeholder="Résultats (à remplir quand l'analyse est validée)"
+                  placeholder="Resultats (a remplir quand l'analyse est validee)"
                   value={labUpdateForm[t.id]?.results_text || ''}
                   onChange={(e) => updateLabForm(t.id, 'results_text', e.target.value)}
                   rows={2}
@@ -163,9 +159,9 @@ export default function DesktopLabTechDashboard() {
                 <button
                   onClick={() => submitLabUpdate(t.id)}
                   disabled={updatingLabId === t.id}
-                  className="rounded-full bg-[var(--portal-accent)] text-white px-5 py-1.5 text-sm font-medium hover:brightness-90 transition disabled:opacity-50"
+                  className="rounded-full bg-forest-700 text-white px-5 py-1.5 text-sm font-medium hover:bg-forest-900 transition disabled:opacity-50"
                 >
-                  {updatingLabId === t.id ? 'Mise à jour...' : 'Mettre à jour'}
+                  {updatingLabId === t.id ? 'Mise a jour...' : 'Mettre a jour'}
                 </button>
               </div>
             ))}
@@ -174,8 +170,6 @@ export default function DesktopLabTechDashboard() {
       )}
 
       {tab === 'catalog' && <LabCatalogManager />}
-
-      {tab === 'schedule' && <MySchedule />}
 
       {tab === 'messages' && (
         <div>
@@ -212,6 +206,6 @@ export default function DesktopLabTechDashboard() {
           )}
         </div>
       )}
-    </SidebarLayout>
+    </div>
   )
 }

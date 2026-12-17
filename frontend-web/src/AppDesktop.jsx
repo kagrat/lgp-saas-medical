@@ -1,4 +1,5 @@
 import { Routes, Route } from 'react-router-dom'
+import DesktopNavbar from './components/DesktopNavbar'
 import ProtectedRoute from './components/ProtectedRoute'
 import DesktopLogin from './pages-desktop/DesktopLogin'
 import DesktopDoctorDashboard from './pages-desktop/DesktopDoctorDashboard'
@@ -6,11 +7,6 @@ import DesktopPharmacistDashboard from './pages-desktop/DesktopPharmacistDashboa
 import DesktopLabTechDashboard from './pages-desktop/DesktopLabTechDashboard'
 import DesktopSecretaryDashboard from './pages-desktop/DesktopSecretaryDashboard'
 import DesktopSupportChat from './pages-desktop/DesktopSupportChat'
-import DesktopHRDashboard from './pages-desktop/DesktopHRDashboard'
-import DesktopNurseDashboard from './pages-desktop/DesktopNurseDashboard'
-import DesktopAccountantDashboard from './pages-desktop/DesktopAccountantDashboard'
-import DesktopReceptionistDashboard from './pages-desktop/DesktopReceptionistDashboard'
-import DesktopComingSoonDashboard from './pages-desktop/DesktopComingSoonDashboard'
 import EstablishmentAdmin from './pages/EstablishmentAdmin'
 import SuperAdminDashboard from './pages/SuperAdminDashboard'
 import Profile from './pages/Profile'
@@ -25,6 +21,7 @@ import Profile from './pages/Profile'
 export default function AppDesktop() {
   return (
     <div className="min-h-screen bg-paper">
+      <DesktopNavbar />
       <Routes>
         <Route path="/desktop.html" element={<DesktopLogin />} />
         <Route path="/" element={<DesktopLogin />} />
@@ -47,23 +44,6 @@ export default function AppDesktop() {
         <Route
           path="/mon-espace-secretariat"
           element={<ProtectedRoute allowedRoles={['secretary']}><DesktopSecretaryDashboard /></ProtectedRoute>}
-        />
-        {/* NOUVEAU (gestion interne complete, demande M. Faustin) */}
-        <Route
-          path="/mon-espace-rh"
-          element={<ProtectedRoute allowedRoles={['hr_manager']}><DesktopHRDashboard /></ProtectedRoute>}
-        />
-        <Route
-          path="/mon-espace-infirmier"
-          element={<ProtectedRoute allowedRoles={['nurse']}><DesktopNurseDashboard /></ProtectedRoute>}
-        />
-        <Route
-          path="/mon-espace-accueil"
-          element={<ProtectedRoute allowedRoles={['receptionist']}><DesktopReceptionistDashboard /></ProtectedRoute>}
-        />
-        <Route
-          path="/mon-espace-comptabilite"
-          element={<ProtectedRoute allowedRoles={['accountant']}><DesktopAccountantDashboard /></ProtectedRoute>}
         />
         <Route
           path="/super-admin"

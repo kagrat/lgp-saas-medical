@@ -22,39 +22,24 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import MedicalDocument, Appointment, Patient, Doctor, User, UserRole, AuditLog, PrescriptionItem, PrescriptionLabItem
-from app.schemas import MedicalDocumentCreate, MedicalDocumentOut, PrescriptionItemOut, PrescriptionLabItemOut
+from app.models import MedicalDocument, Appointment, Patient, Doctor, User, UserRole, AuditLog
+from app.schemas import MedicalDocumentCreate, MedicalDocumentOut
 from app.deps import require_roles
 
 router = APIRouter(prefix="/health-records", tags=["dossier-sante"])
 
 
 def _to_document_out(doc: MedicalDocument) -> MedicalDocumentOut:
-    author_name = "Inconnu"
-    if doc.doctor:
-        author_name = doc.doctor.user.full_name
-    elif doc.author:
-        author_name = doc.author.full_name
     return MedicalDocumentOut(
         id=doc.id,
         appointment_id=doc.appointment_id,
-        admission_id=doc.admission_id,
         patient_id=doc.patient_id,
-        dossier_number=doc.patient.dossier_number if doc.patient else None,
-        doctor_name=author_name,
+        doctor_name=doc.doctor.user.full_name if doc.doctor else "Inconnu",
         establishment_name=doc.establishment.name if doc.establishment else "Inconnu",
         document_type=doc.document_type,
         title=doc.title,
         content=doc.content,
         created_at=doc.created_at,
-        prescription_items=[
-            PrescriptionItemOut(id=i.id, medication_name=i.medication_name, quantity=i.quantity, dosage_instructions=i.dosage_instructions)
-            for i in doc.prescription_items
-        ],
-        prescription_lab_items=[
-            PrescriptionLabItemOut(id=i.id, test_name=i.test_name, sample_type=i.sample_type)
-            for i in doc.prescription_lab_items
-        ],
     )
 
 
@@ -65,7 +50,7 @@ def create_document(payload: MedicalDocumentCreate, db: Session = Depends(get_db
     if not appointment:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Rendez-vous introuvable")
     if appointment.establishment_id != current_user.establishment_id:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Accès refusé à ce rendez-vous")
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Acces refuse a ce rendez-vous")
 
     # Un medecin ne peut documenter que ses propres consultations, pas
     # celles de ses collegues (l'admin etablissement, lui, le peut).
@@ -85,25 +70,8 @@ def create_document(payload: MedicalDocumentCreate, db: Session = Depends(get_db
         content=payload.content,
     )
     db.add(document)
-    db.flush()
-
-    if payload.prescription_items:
-        for item in payload.prescription_items:
-            db.add(PrescriptionItem(
-                id=str(uuid.uuid4()), document_id=document.id,
-                medication_name=item.medication_name, quantity=item.quantity,
-                dosage_instructions=item.dosage_instructions,
-            ))
-
-    if payload.prescription_lab_items:
-        for item in payload.prescription_lab_items:
-            db.add(PrescriptionLabItem(
-                id=str(uuid.uuid4()), document_id=document.id,
-                test_name=item.test_name, sample_type=item.sample_type,
-            ))
-
     db.add(AuditLog(user_id=current_user.id, establishment_id=appointment.establishment_id,
-                     action="create_medical_document", details=f"Document '{payload.title}' ajouté au dossier"))
+                     action="create_medical_document", details=f"Document '{payload.title}' ajoute au dossier"))
     db.commit()
     db.refresh(document)
     return _to_document_out(document)
