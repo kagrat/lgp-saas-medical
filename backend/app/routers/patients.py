@@ -24,6 +24,9 @@ from app.schemas import (
 from app.deps import require_roles, require_establishment_types
 from app.security import hash_password
 
+import logging
+logger = logging.getLogger(__name__)
+
 router = APIRouter(prefix="/patients", tags=["patients"])
 
 
@@ -276,38 +279,59 @@ def my_history(limit: int = Query(20, ge=1, le=50), offset: int = Query(0, ge=0,
     if not patient:
         return PatientHistoryPage(total=0, limit=limit, offset=offset, items=[])
 
-    appointments = (
+    # Chaque source est lue separement: si l'une d'elles pose probleme (ligne ancienne
+    # incomplete, colonne absente d'une base pas encore migree...), l'historique reste
+    # affichable avec les autres au lieu d'une erreur 500; l'incident est journalise.
+    def _safe(label, fn):
+        try:
+            return fn()
+        except Exception:  # noqa: BLE001 - degradation volontaire, voir commentaire ci-dessus
+            logger.exception("Historique patient: source '%s' ignoree", label)
+            db.rollback()
+            return []
+
+    appointments = _safe("rendez-vous", lambda: (
         db.query(Appointment).options(joinedload(Appointment.doctor).joinedload(Doctor.user), joinedload(Appointment.establishment))
         .filter(Appointment.patient_id == patient.id)
         .order_by(Appointment.scheduled_at.desc()).limit(_HISTORY_PER_SOURCE).all()
-    )
-    orders = (
+    ))
+    orders = _safe("commandes", lambda: (
         db.query(PharmacyReservation).filter(PharmacyReservation.patient_id == patient.id)
         .order_by(PharmacyReservation.created_at.desc()).limit(_HISTORY_PER_SOURCE).all()
-    )
-    tests = (
+    ))
+    tests = _safe("analyses", lambda: (
         db.query(LabTestRequest).options(joinedload(LabTestRequest.establishment))
         .filter(LabTestRequest.patient_id == patient.id)
         .order_by(LabTestRequest.created_at.desc()).limit(_HISTORY_PER_SOURCE).all()
-    )
+    ))
     order_est_ids = {o.establishment_id for o in orders}
-    names = {e.id: e.name for e in db.query(Establishment).filter(Establishment.id.in_(order_est_ids)).all()} if order_est_ids else {}
+    names = _safe("etablissements", lambda: {e.id: e.name for e in db.query(Establishment).filter(Establishment.id.in_(order_est_ids)).all()} if order_est_ids else {}) or {}
+
+    def _status(value, default):
+        return getattr(value, "value", value) or default
 
     items = []
     for a in appointments:
+        if a.scheduled_at is None:
+            continue
         items.append(PatientHistoryItem(
-            kind="appointment", title="Rendez-vous", status=a.status.value, occurred_at=a.scheduled_at,
+            kind="appointment", title="Rendez-vous", status=_status(a.status, "confirmed"), occurred_at=a.scheduled_at,
             establishment_name=a.establishment.name if a.establishment else None,
             doctor_name=a.doctor.user.full_name if a.doctor and a.doctor.user else None,
         ))
     for o in orders:
+        when = o.created_at or getattr(o, "updated_at", None)
+        if when is None:
+            continue
         items.append(PatientHistoryItem(
-            kind="pharmacy_order", title="Commande pharmacie", status=o.status.value, occurred_at=o.created_at,
-            establishment_name=names.get(o.establishment_id), reference=f"CMD-{o.id[:8].upper()}",
+            kind="pharmacy_order", title="Commande pharmacie", status=_status(o.status, "pending"), occurred_at=when,
+            establishment_name=names.get(o.establishment_id), reference=f"CMD-{str(o.id)[:8].upper()}",
         ))
     for t in tests:
+        if t.created_at is None:
+            continue
         items.append(PatientHistoryItem(
-            kind="lab_test", title=t.test_name, status=t.status.value if t.status else "requested", occurred_at=t.created_at,
+            kind="lab_test", title=t.test_name or "Analyse", status=_status(t.status, "requested"), occurred_at=t.created_at,
             establishment_name=t.establishment.name if t.establishment else None,
         ))
     items.sort(key=lambda i: i.occurred_at, reverse=True)

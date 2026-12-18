@@ -123,6 +123,21 @@ def test_annulation_et_report_par_le_personnel_previennent_le_patient(client, wo
 
 
 # ------------------------------------------------------------------ historique
+def test_historique_resiste_aux_lignes_anciennes_incompletes(client, world, cabinet):
+    # Anciennes lignes sans statut ni date de creation: pas d'erreur 500, la page reste lisible.
+    from sqlalchemy import text
+    clinic, du, doctor, dh, pu, patient, ph = cabinet
+    pharmacy = world.establishment("Pharmacie Ancienne", EstablishmentType.PHARMACIE)
+    rid = uid()
+    world.db.add(PharmacyReservation(id=rid, establishment_id=pharmacy.id, patient_id=patient.id, delivery_mode=DeliveryMode.PICKUP))
+    world.db.commit()
+    world.db.execute(text("UPDATE pharmacy_reservations SET status = NULL, created_at = NULL WHERE id = :i"), {"i": rid})
+    world.db.commit()
+    r = client.get("/patients/me/history", headers=ph)
+    assert r.status_code == 200
+    assert r.json()["total"] >= 1
+
+
 def test_historique_du_patient_quoi_quand_chez_qui(client, world, cabinet):
     clinic, du, doctor, dh, pu, patient, ph = cabinet
     pharmacy = world.establishment("Pharmacie du Centre", EstablishmentType.PHARMACIE)
