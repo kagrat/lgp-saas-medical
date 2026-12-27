@@ -1,3 +1,4 @@
+import DocFormFeedback, { docFormInvalid } from './DocFormFeedback'
 import FollowUpBooking from './FollowUpBooking'
 import { useEffect, useState } from 'react'
 import api, { getErrorMessage } from '../api/client'
@@ -55,6 +56,7 @@ export default function MyPatients({ initialPatientId }) {
   const [docForm, setDocForm] = useState({ appointment_id: '', document_type: 'consultation_note', title: '', content: '' })
   const [prescriptionItems, setPrescriptionItems] = useState([])
   const [savingDoc, setSavingDoc] = useState(false)
+  const [docError, setDocError] = useState('')
   const [docMessage, setDocMessage] = useState('')
 
   const [shareOpen, setShareOpen] = useState(false)
@@ -225,6 +227,7 @@ export default function MyPatients({ initialPatientId }) {
   async function submitDocument() {
     setSavingDoc(true)
     setDocMessage('')
+    setDocError('')
     setError('')
     try {
       const validItems = prescriptionItems.filter((it) => it.medication_name.trim())
@@ -243,7 +246,7 @@ export default function MyPatients({ initialPatientId }) {
       const { data } = await api.get(`/doctors/me/patients/${selectedId}`)
       setDetail(data)
     } catch (err) {
-      setError(getErrorMessage(err, "Impossible d'ajouter ce document au dossier."))
+      setDocError(getErrorMessage(err, "Impossible d'ajouter ce document au dossier."))
     } finally {
       setSavingDoc(false)
     }
@@ -478,11 +481,12 @@ export default function MyPatients({ initialPatientId }) {
                         />
                         <button
                           onClick={submitDocument}
-                          disabled={savingDoc || !docForm.appointment_id || !docForm.title || !docForm.content}
+                          disabled={savingDoc || !docForm.appointment_id || docFormInvalid(docForm.title, docForm.content)}
                           className="rounded-full bg-secondary-500 text-white px-5 py-1.5 text-sm font-semibold hover:bg-secondary-600 transition disabled:opacity-50"
                         >
                           {savingDoc ? 'Enregistrement...' : 'Ajouter au dossier'}
                         </button>
+                        <DocFormFeedback title={docForm.title} content={docForm.content} error={docError} hasAppointment={!!docForm.appointment_id} />
                       </div>
                     ) : (
                       <p className="text-sm text-forest-700 mb-4">Dossier en lecture seule - impossible d'ajouter une note depuis un partage reçu.</p>

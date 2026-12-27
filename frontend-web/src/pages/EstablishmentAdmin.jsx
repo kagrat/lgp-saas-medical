@@ -1,3 +1,4 @@
+import DocFormFeedback, { docFormInvalid } from '../components/DocFormFeedback'
 import { useEffect, useState } from 'react'
 import { BarChart, Stethoscope, Calendar, Pill, Package, FlaskConical, Users, MessageSquare, MessageCircle, Building2, Clock, Clipboard, FileBarChart, Wrench, Receipt, BedDouble, UserCircle, LayoutDashboard } from 'lucide-react'
 import api, { getErrorMessage } from '../api/client'
@@ -83,6 +84,7 @@ export default function EstablishmentAdmin() {
   const [dossierSendingMessage, setDossierSendingMessage] = useState(false)
   const [docForm, setDocForm] = useState({ document_type: 'consultation_note', title: '', content: '' })
   const [savingDoc, setSavingDoc] = useState(false)
+  const [docError, setDocError] = useState('')
   const [docMessage, setDocMessage] = useState('')
   const [labUpdateForm, setLabUpdateForm] = useState({})
   const [updatingLabId, setUpdatingLabId] = useState(null)
@@ -390,6 +392,7 @@ export default function EstablishmentAdmin() {
   async function submitDocument(appointmentId) {
     setSavingDoc(true)
     setDocMessage('')
+    setDocError('')
     setError('')
     try {
       await api.post('/health-records', {
@@ -401,7 +404,7 @@ export default function EstablishmentAdmin() {
       setDocMessage('Ajoute au dossier de santé du patient.')
       setDocForm({ document_type: 'consultation_note', title: '', content: '' })
     } catch (err) {
-      setError(getErrorMessage(err, "Impossible d'ajouter ce document au dossier."))
+      setDocError(getErrorMessage(err, "Impossible d'ajouter ce document au dossier."))
     } finally {
       setSavingDoc(false)
     }
@@ -910,11 +913,12 @@ export default function EstablishmentAdmin() {
                         />
                         <button
                           onClick={() => submitDocument(a.id)}
-                          disabled={savingDoc || !docForm.title || !docForm.content}
+                          disabled={savingDoc || docFormInvalid(docForm.title, docForm.content)}
                           className="rounded-full bg-[var(--portal-accent)] text-white px-5 py-1.5 text-sm font-semibold hover:brightness-90 transition disabled:opacity-50"
                         >
                           {savingDoc ? 'Ajout...' : 'Ajouter au dossier du patient'}
                         </button>
+                        <DocFormFeedback title={docForm.title} content={docForm.content} error={docError} />
 
                         <LabReferralForm appointmentId={a.id} onDone={() => {}} />
                       </div>

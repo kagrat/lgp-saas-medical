@@ -1,3 +1,4 @@
+import DocFormFeedback, { docFormInvalid } from '../components/DocFormFeedback'
 import { useEffect, useState } from 'react'
 import { Calendar, Users, BedDouble, Clock, MessageSquare, MessageCircle, Star } from 'lucide-react'
 import api, { getErrorMessage } from '../api/client'
@@ -62,6 +63,7 @@ export default function DesktopDoctorDashboard() {
   // main pour utiliser ces ordonnances pour commander ces analyses").
   const [prescriptionLabItems, setPrescriptionLabItems] = useState([])
   const [savingDoc, setSavingDoc] = useState(false)
+  const [docError, setDocError] = useState('')
   const [docMessage, setDocMessage] = useState('')
   // CORRIGE (demande explicite de M. Faustin repetee plusieurs fois sans
   // jamais etre visible: "apres avoir ouvert le dossier... dans la liste
@@ -258,6 +260,7 @@ export default function DesktopDoctorDashboard() {
   async function submitDocument(appointmentId) {
     setSavingDoc(true)
     setDocMessage('')
+    setDocError('')
     setError('')
     try {
       const validItems = prescriptionItems.filter((it) => it.medication_name.trim())
@@ -279,7 +282,7 @@ export default function DesktopDoctorDashboard() {
       setPrescriptionItems([])
       setPrescriptionLabItems([])
     } catch (err) {
-      setError(getErrorMessage(err, "Impossible d'ajouter ce document au dossier."))
+      setDocError(getErrorMessage(err, "Impossible d'ajouter ce document au dossier."))
     } finally {
       setSavingDoc(false)
     }
@@ -690,11 +693,12 @@ export default function DesktopDoctorDashboard() {
                   />
                   <button
                     onClick={() => submitDocument(a.id)}
-                    disabled={savingDoc || !docForm.title || !docForm.content}
+                    disabled={savingDoc || docFormInvalid(docForm.title, docForm.content)}
                     className="rounded-full bg-[var(--portal-accent)] text-white px-5 py-1.5 text-sm font-semibold hover:brightness-90 transition disabled:opacity-50"
                   >
                     {savingDoc ? 'Ajout...' : 'Ajouter au dossier du patient'}
                   </button>
+                  <DocFormFeedback title={docForm.title} content={docForm.content} error={docError} />
 
                   <LabReferralForm appointmentId={a.id} onDone={() => {}} />
                 </div>
