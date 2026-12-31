@@ -54,6 +54,7 @@ router = APIRouter(prefix="/messages", tags=["messagerie"])
 ESTABLISHMENT_STAFF_ROLES = (
     UserRole.ESTABLISHMENT_ADMIN, UserRole.DOCTOR, UserRole.PHARMACIST, UserRole.LAB_TECHNICIAN,
     UserRole.NURSE, UserRole.RECEPTIONIST, UserRole.SECRETARY, UserRole.HR_MANAGER, UserRole.ACCOUNTANT,
+    UserRole.DEPARTMENT_HEAD, UserRole.MIDWIFE, UserRole.ANESTHETIST, UserRole.PHYSIOTHERAPIST, UserRole.RADIOLOGIST, UserRole.MAINTENANCE_AGENT,
 )
 
 DESK_ESTABLISHMENT_TYPES = (EstablishmentType.PHARMACIE, EstablishmentType.LABORATOIRE)

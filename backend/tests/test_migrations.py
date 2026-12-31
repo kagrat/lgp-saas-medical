@@ -35,6 +35,7 @@ def test_migrations_d_index_couvrent_exactement_la_liste_du_code():
 def test_chaine_de_migrations_lineaire():
     m1, m2, m3, m4 = (_load("0001_baseline"), _load("0002_performance_indexes"),
                       _load("0003_notification_links"), _load("0004_dossier_indexes"))
+    assert _load("0005_roles_pointage_rappels").down_revision == m4.revision
     assert m1.down_revision is None and m2.down_revision == m1.revision
     assert m3.down_revision == m2.revision and m4.down_revision == m3.revision
 

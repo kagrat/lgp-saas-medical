@@ -126,7 +126,7 @@ def request_test(payload: LabTestRequestCreate, db: Session = Depends(get_db),
 @router.post("/tests/register", response_model=list[LabTestRequestOut], status_code=status.HTTP_201_CREATED)
 def register_test_by_staff(payload: LabTestRegisterByStaff, db: Session = Depends(get_db),
                             current_user: User = Depends(require_roles(
-                                UserRole.ESTABLISHMENT_ADMIN, UserRole.LAB_TECHNICIAN))):
+                                UserRole.ESTABLISHMENT_ADMIN, UserRole.LAB_TECHNICIAN, UserRole.RADIOLOGIST))):
     """
     ELARGI (demande M. Faustin): enregistre PLUSIEURS analyses en une
     seule fois pour un patient present sur place, toutes dans la MEME
@@ -217,7 +217,7 @@ def my_lab_tests(db: Session = Depends(get_db),
 @router.get("/tests/establishment", response_model=list[LabTestRequestOut])
 def establishment_lab_tests(db: Session = Depends(get_db),
                              current_user: User = Depends(require_roles(
-                                 UserRole.ESTABLISHMENT_ADMIN, UserRole.LAB_TECHNICIAN))):
+                                 UserRole.ESTABLISHMENT_ADMIN, UserRole.LAB_TECHNICIAN, UserRole.RADIOLOGIST))):
     """
     CORRIGE (lacune identifiee lors d'un audit complet): le champ priorite
     existait desormais, mais la liste restait triee uniquement par date de
@@ -240,7 +240,7 @@ def establishment_lab_tests(db: Session = Depends(get_db),
 
 @router.get("/stats", response_model=LabStatsOut)
 def lab_stats(db: Session = Depends(get_db),
-              current_user: User = Depends(require_roles(UserRole.ESTABLISHMENT_ADMIN, UserRole.LAB_TECHNICIAN))):
+              current_user: User = Depends(require_roles(UserRole.ESTABLISHMENT_ADMIN, UserRole.LAB_TECHNICIAN, UserRole.RADIOLOGIST))):
     tests = db.query(LabTestRequest).filter(LabTestRequest.establishment_id == current_user.establishment_id).all()
 
     total = len(tests)
@@ -270,7 +270,7 @@ def lab_stats(db: Session = Depends(get_db),
 @router.patch("/tests/{test_id}/status", response_model=LabTestRequestOut)
 def update_lab_test_status(test_id: str, payload: LabTestStatusUpdate, db: Session = Depends(get_db),
                             current_user: User = Depends(require_roles(
-                                UserRole.ESTABLISHMENT_ADMIN, UserRole.LAB_TECHNICIAN))):
+                                UserRole.ESTABLISHMENT_ADMIN, UserRole.LAB_TECHNICIAN, UserRole.RADIOLOGIST))):
     test = db.query(LabTestRequest).filter(LabTestRequest.id == test_id).first()
     if not test or test.establishment_id != current_user.establishment_id:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Analyse introuvable")

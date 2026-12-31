@@ -1,6 +1,9 @@
 import DocFormFeedback, { docFormInvalid } from '../components/DocFormFeedback'
 import { useEffect, useState } from 'react'
-import { BarChart, Stethoscope, Calendar, Pill, Package, FlaskConical, Users, MessageSquare, MessageCircle, Building2, Clock, Clipboard, FileBarChart, Wrench, Receipt, BedDouble, UserCircle, LayoutDashboard } from 'lucide-react'
+import { BarChart, Stethoscope, Calendar, Pill, Package, FlaskConical, Users, MessageSquare, MessageCircle, Building2, Clock, Clipboard, FileBarChart, Wrench, Receipt, BedDouble, UserCircle, LayoutDashboard, Network, Timer } from 'lucide-react'
+import Organigramme from '../components/Organigramme'
+import AttendanceManager from '../components/AttendanceManager'
+import MonthlyReport from '../components/MonthlyReport'
 import api, { getErrorMessage } from '../api/client'
 import { SPECIALTIES, DAYS_OF_WEEK } from '../constants'
 import StarRating from '../components/StarRating'
@@ -539,6 +542,8 @@ export default function EstablishmentAdmin() {
     ...(isPharmacy ? [] : [{ id: 'internal-messages', label: 'Messagerie interne', icon: MessageCircle }]),
     { id: 'team', label: 'Équipe', icon: Building2 },
     { id: 'hours', label: 'Horaires', icon: Clock },
+    { id: 'organigramme', label: 'Organigramme', icon: Network },
+    { id: 'attendance', label: 'Pointage', icon: Timer },
     ...extraTabs,
     // NOUVEAU (reporting avance): disponible pour TOUS les types
     // d'etablissement, la facturation et le journal d'audit n'ayant aucune
@@ -1229,7 +1234,14 @@ export default function EstablishmentAdmin() {
 
       {tab === 'billing' && <InvoiceManager />}
 
-      {tab === 'reports' && (isPharmacy ? <PharmacyReportsManager /> : <ReportsManager />)}
+      {tab === 'organigramme' && <Organigramme />}
+      {tab === 'attendance' && <AttendanceManager />}
+      {tab === 'reports' && (
+        <div className="space-y-10">
+          <MonthlyReport />
+          {isPharmacy ? <PharmacyReportsManager /> : <ReportsManager />}
+        </div>
+      )}
 
       {tab === 'equipment' && isLab && <EquipmentSuppliersManager />}
     </SidebarLayout>

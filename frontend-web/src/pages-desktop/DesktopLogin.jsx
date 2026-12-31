@@ -17,6 +17,12 @@ const ROLE_ROUTES = {
   nurse: '/mon-espace-infirmier',
   receptionist: '/mon-espace-accueil',
   accountant: '/mon-espace-comptabilite',
+  department_head: '/mon-espace-chef-service',
+  midwife: '/mon-espace-sage-femme',
+  anesthetist: '/mon-espace-anesthesiste',
+  physiotherapist: '/mon-espace-kine',
+  radiologist: '/mon-espace-radiologie',
+  maintenance_agent: '/mon-espace-maintenance',
 }
 
 export default function DesktopLogin() {

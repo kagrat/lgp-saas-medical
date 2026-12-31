@@ -15,6 +15,12 @@ const ROLE_LINKS = {
   nurse: { to: '/mon-espace-infirmier', label: 'Mon espace' },
   receptionist: { to: '/mon-espace-accueil', label: 'Mon espace' },
   accountant: { to: '/mon-espace-comptabilite', label: 'Mon espace' },
+  department_head: { to: '/mon-espace-chef-service', label: 'Mon espace' },
+  midwife: { to: '/mon-espace-sage-femme', label: 'Mon espace' },
+  anesthetist: { to: '/mon-espace-anesthesiste', label: 'Mon espace' },
+  physiotherapist: { to: '/mon-espace-kine', label: 'Mon espace' },
+  radiologist: { to: '/mon-espace-radiologie', label: 'Mon espace' },
+  maintenance_agent: { to: '/mon-espace-maintenance', label: 'Mon espace' },
 }
 
 export default function DesktopNavbar() {

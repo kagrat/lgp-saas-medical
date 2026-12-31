@@ -18,7 +18,8 @@
     "productName": "SpeedSante+",
     "files": [
       "main.js",
-      "preload.js"
+      "preload.js",
+      "offline.html"
     ],
     "win": {
       "target": "nsis"

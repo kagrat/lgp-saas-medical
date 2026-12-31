@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Receipt, Clock, MessageCircle, MessageSquare } from 'lucide-react'
+import { Receipt, Clock, MessageCircle, MessageSquare, FileBarChart } from 'lucide-react'
+import MonthlyReport from '../components/MonthlyReport'
 import MySchedule from '../components/MySchedule'
 import InvoiceManager from '../components/InvoiceManager'
 import SidebarLayout from '../components/SidebarLayout'
@@ -24,6 +25,7 @@ export default function DesktopAccountantDashboard() {
 
   const tabs = [
     { id: 'billing', label: 'Facturation', icon: Receipt },
+    { id: 'report', label: 'Rapport mensuel', icon: FileBarChart },
     { id: 'schedule', label: 'Mon planning', icon: Clock },
     { id: 'messages', label: 'Messages', icon: MessageSquare },
     { id: 'internal-messages', label: 'Messagerie interne', icon: MessageCircle },
@@ -40,6 +42,7 @@ export default function DesktopAccountantDashboard() {
       headerRight={<div className="flex items-center gap-4"><NotificationBell /><UserProfileBadge /></div>}
     >
       {tab === 'billing' && <InvoiceManager />}
+      {tab === 'report' && <MonthlyReport />}
       {tab === 'schedule' && <MySchedule />}
 
       {tab === 'messages' && <PatientMessaging />}

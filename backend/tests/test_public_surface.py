@@ -22,6 +22,8 @@ PUBLIC_ENDPOINTS: dict[tuple[str, str], int] = {
     ("POST", "/auth/register-patient"): 10,
     ("POST", "/auth/forgot-password"): 10,
     ("POST", "/auth/reset-password"): 20,
+    # --- declenchement externe des rappels RDV (ferme sans CRON_TOKEN, jeton en temps constant) ---
+    ("POST", "/reminders/run"): 30,
     # --- commande sans compte (limite stricte + plafond par telephone en base) ---
     ("POST", "/pharmacy/reservations/guest"): 10,
     # --- recherche et consultation publiques (parcours patient avant inscription) ---

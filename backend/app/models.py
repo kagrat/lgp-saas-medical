@@ -12,7 +12,7 @@ from datetime import datetime
 from app.timeutils import utcnow
 
 from sqlalchemy import (
-    Column, String, Boolean, Integer, Float, DateTime, ForeignKey, Enum, Text, Date, Time
+    Column, String, Boolean, Integer, Float, DateTime, ForeignKey, Enum, Text, Date, Time, Index
 )
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship
@@ -37,6 +37,21 @@ class UserRole(str, enum.Enum):
     RECEPTIONIST = "receptionist"         # agent d'accueil - distinct du secretariat medical
     ACCOUNTANT = "accountant"             # comptable / facturation
     HR_MANAGER = "hr_manager"             # responsable RH
+    # NOUVEAU (cahier des charges complementaire): valeurs de l'enum PG `userrole`
+    # (NOMS en majuscules). Voir MIGRATION_2026_12_roles_pointage_rappels.sql.
+    DEPARTMENT_HEAD = "department_head"       # chef de service
+    MIDWIFE = "midwife"                       # sage-femme
+    ANESTHETIST = "anesthetist"               # anesthesiste
+    PHYSIOTHERAPIST = "physiotherapist"       # kinesitherapeute
+    RADIOLOGIST = "radiologist"               # radiologue
+    MAINTENANCE_AGENT = "maintenance_agent"   # agent de maintenance
+
+
+# Roles ajoutes par le cahier des charges complementaire.
+NEW_STAFF_ROLES = (
+    UserRole.DEPARTMENT_HEAD, UserRole.MIDWIFE, UserRole.ANESTHETIST,
+    UserRole.PHYSIOTHERAPIST, UserRole.RADIOLOGIST, UserRole.MAINTENANCE_AGENT,
+)
 
 
 class EstablishmentType(str, enum.Enum):
@@ -439,6 +454,8 @@ class Appointment(Base):
     status = Column(Enum(AppointmentStatus), default=AppointmentStatus.CONFIRMED)
     notes = Column(Text)
     created_at = Column(DateTime, default=utcnow)
+    # NOUVEAU: horodatage d'envoi du rappel 24 h avant (anti-doublon).
+    reminder_sent_at = Column(DateTime, nullable=True)
 
     establishment = relationship("Establishment", back_populates="appointments")
     doctor = relationship("Doctor", back_populates="appointments")
@@ -1059,6 +1076,26 @@ class Shift(Base):
     user = relationship("User", foreign_keys=[user_id])
     department = relationship("Department")
     created_by = relationship("User", foreign_keys=[created_by_user_id])
+
+
+class AttendanceRecord(Base):
+    """
+    NOUVEAU (cahier complementaire: pointage du personnel) - une ligne par
+    prise de poste. clock_out reste NULL tant que l'agent n'a pas termine.
+    Une seule ligne ouverte par utilisateur a la fois (verifie par l'API).
+    """
+    __tablename__ = "attendance_records"
+
+    id = Column(UUID(as_uuid=False), primary_key=True, default=gen_uuid)
+    establishment_id = Column(UUID(as_uuid=False), ForeignKey("establishments.id"), nullable=False)
+    user_id = Column(UUID(as_uuid=False), ForeignKey("users.id"), nullable=False)
+    clock_in = Column(DateTime, nullable=False, default=utcnow)
+    clock_out = Column(DateTime, nullable=True)
+    note = Column(String(300), nullable=True)
+
+    user = relationship("User", foreign_keys=[user_id])
+
+    __table_args__ = (Index("ix_attendance_user_clock_in", "user_id", "clock_in"),)
 
 
 class LeaveRequest(Base):

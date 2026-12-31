@@ -34,6 +34,7 @@ router = APIRouter(prefix="/establishments", tags=["etablissements"])
 ALLOWED_STAFF_ROLES = {
     UserRole.SECRETARY, UserRole.PHARMACIST, UserRole.LAB_TECHNICIAN,
     UserRole.NURSE, UserRole.RECEPTIONIST, UserRole.ACCOUNTANT, UserRole.HR_MANAGER,
+    UserRole.DEPARTMENT_HEAD, UserRole.MIDWIFE, UserRole.ANESTHETIST, UserRole.PHYSIOTHERAPIST, UserRole.RADIOLOGIST, UserRole.MAINTENANCE_AGENT,
 }
 
 
@@ -252,7 +253,7 @@ def create_staff_member(payload: StaffCreate, db: Session = Depends(get_db),
     if payload.role not in ALLOWED_STAFF_ROLES:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-            detail="Rôle invalide - utilise secretary, pharmacist, lab_technician, nurse, receptionist, accountant ou hr_manager",
+            detail="Rôle invalide - utilise secretary, pharmacist, lab_technician, nurse, receptionist, accountant, hr_manager, department_head, midwife, anesthetist, physiotherapist, radiologist ou maintenance_agent",
         )
 
     existing = db.query(User).filter(User.email == payload.email.lower()).first()

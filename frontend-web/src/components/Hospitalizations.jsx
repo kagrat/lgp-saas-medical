@@ -27,6 +27,8 @@ export default function Hospitalizations() {
   // ce choix, rendant l'admission par ces roles impossible en pratique.
   const [doctors, setDoctors] = useState([])
   const isDoctor = getRole() === 'doctor'
+  // Admission: medecin, infirmier ou admin (miroir du serveur). Les autres roles consultent seulement.
+  const canAdmit = ['doctor', 'nurse', 'establishment_admin'].includes(getRole())
 
   const [selectedId, setSelectedId] = useState(null)
   const [detail, setDetail] = useState(null)
@@ -192,14 +194,16 @@ export default function Hospitalizations() {
     <div>
       <div className="flex justify-between items-center mb-6">
         <p className="text-forest-700 text-sm">Patients actuellement hospitalisés.</p>
-        <button onClick={() => setShowAdmitForm((v) => !v)} className="rounded-full bg-[var(--portal-accent)] text-white px-5 py-2 text-sm font-medium hover:brightness-90 transition">
-          {showAdmitForm ? 'Annuler' : 'Admettre un patient'}
-        </button>
+        {canAdmit && (
+          <button onClick={() => setShowAdmitForm((v) => !v)} className="rounded-full bg-[var(--portal-accent)] text-white px-5 py-2 text-sm font-medium hover:brightness-90 transition">
+            {showAdmitForm ? 'Annuler' : 'Admettre un patient'}
+          </button>
+        )}
       </div>
 
       {error && <p className="text-clay-600 mb-4">{error}</p>}
 
-      {showAdmitForm && (
+      {canAdmit && showAdmitForm && (
         <form onSubmit={submitAdmit} className="bg-white border border-forest-100 rounded-xl p-5 mb-6">
           <p className="text-sm font-medium text-forest-900 mb-2">Rechercher le patient</p>
           <form onSubmit={searchPatients} className="flex gap-2 mb-3">
@@ -286,7 +290,7 @@ export default function Hospitalizations() {
                 <button onClick={() => setSelectedId(null)} className="text-sm text-forest-700 hover:text-forest-900 hover:underline">Fermer</button>
               </div>
 
-              <div className="flex gap-2 mb-4">
+              <div className={`flex gap-2 mb-4 ${isDoctor ? '' : 'hidden'}`}>
                 <button onClick={() => { setTransferOpen((v) => !v); setDischargeOpen(false) }} className="text-sm text-amber-600 font-medium hover:underline">
                   Transférer
                 </button>
@@ -333,6 +337,7 @@ export default function Hospitalizations() {
                 </div>
               )}
 
+              {isDoctor && (
               <div className="bg-white rounded-lg p-4 mb-4">
                 <p className="text-sm font-medium text-forest-900 mb-2">Ajouter une note de tournée</p>
                 <input placeholder="Titre" value={noteForm.title} onChange={(e) => setNoteForm({ ...noteForm, title: e.target.value })}
@@ -344,6 +349,7 @@ export default function Hospitalizations() {
                   {savingNote ? 'Ajout...' : 'Ajouter'}
                 </button>
               </div>
+              )}
 
               <p className="text-sm font-medium text-forest-900 mb-2">Constantes vitales (infirmier)</p>
               {detail.vital_signs.length === 0 && <p className="text-sm text-forest-700 mb-3">Aucune constante relevée.</p>}

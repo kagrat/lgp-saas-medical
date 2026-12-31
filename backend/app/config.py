@@ -48,8 +48,19 @@ class Settings(BaseSettings):
     twilio_account_sid: str = ""
     twilio_auth_token: str = ""
     twilio_from_number: str = ""
+    # Indicatif pays ajoute aux numeros saisis sans "+" (229 = Benin; 228 = Togo...).
+    sms_default_country_code: str = "229"
 
     environment: str = "development"
+
+    # Rappels automatiques de rendez-vous 24 h avant (SMS + e-mail + cloche).
+    # Boucle interne toutes les `reminder_interval_minutes` minutes. Coupee en tests.
+    reminders_enabled: bool = True
+    reminder_interval_minutes: int = 15
+    reminder_lead_hours: int = 24
+    # Jeton optionnel pour declencher un passage depuis un planificateur externe
+    # (cron Railway): en-tete X-Cron-Token. Vide = endpoint reserve au super admin.
+    cron_token: str = ""
     cors_origins: str = "http://localhost:5173"
     # URL de base du site web patient, pour construire le lien "mot de passe
     # oublie" envoye par e-mail. A definir en production (Railway) avec l'URL

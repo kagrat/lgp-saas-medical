@@ -24,9 +24,9 @@ Chaque commande à copier-coller est indiquée explicitement.
 | Script de création du 1er Super Admin | Livré | `backend/scripts/create_super_admin.py` |
 
 ### Ce qui n'est PAS livré (et pourquoi — voir §6 pour le détail)
-- Connexion réelle à un fournisseur SMS (aucune clé API disponible)
+- Test réel d'envoi SMS : le code Twilio et les rappels 24 h sont livrés et testés (requête interceptée) ; l'envoi réel s'active en renseignant les variables `TWILIO_*` (voir docs/EXPLOITATION.md)
 - Déploiement réel sur Railway/Vercel (nécessite tes comptes et cartes de paiement)
-- Vrai mode hors-ligne avec synchronisation (chantier technique à part entière)
+- Mode hors-ligne **complet** (saisie locale + synchronisation) : seule l'ouverture de l'application hors connexion et la reconnexion automatique sont livrées (voir docs/EXPLOITATION.md)
 - Application mobile iOS/Android et téléconsultation vidéo (Phase 3 du cahier des charges — explicitement "sur devis" / "prévue", donc hors MVP)
 
 ---
@@ -170,8 +170,9 @@ a créé l'établissement (réponse de `POST /establishments`), exemple :
 
 ### 5.3 Limite honnête à connaître
 Le cahier des charges demande un fonctionnement **hors ligne** adapte aux
-coupures réseau au Bénin. Ce shell Electron détecte la perte de connexion
-mais n'implémente pas encore l'écriture locale + synchronisation différée
+coupures réseau au Bénin. Livré : ouverture de l'application sans réseau,
+bandeau « hors ligne », reconnexion automatique. Non livré : l'écriture
+locale + synchronisation différée
 (ça demande une base locale type SQLite embarquée et de vrais tests de
 coupure réseau — un chantier à prévoir dans une itération dédiée, pas
 quelque chose qu'on invente sans le tester). Voir les commentaires dans

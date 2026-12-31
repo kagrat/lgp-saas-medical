@@ -38,9 +38,32 @@ def _current_doctor(db: Session, current_user: User) -> Doctor:
     return doctor
 
 
+# Lecture des hospitalisations: tout le personnel soignant + RH/admin.
+NIL_UUID = "00000000-0000-0000-0000-000000000000"
+READ_ROLES = (
+    UserRole.ESTABLISHMENT_ADMIN, UserRole.DOCTOR, UserRole.NURSE, UserRole.HR_MANAGER,
+    UserRole.DEPARTMENT_HEAD, UserRole.MIDWIFE, UserRole.ANESTHETIST, UserRole.PHYSIOTHERAPIST,
+)
+# Constantes (signes vitaux): infirmier, sage-femme, anesthesiste.
+CARE_ROLES = (UserRole.NURSE, UserRole.MIDWIFE, UserRole.ANESTHETIST)
+# Notes de soins: + kinesitherapeute (seances de reeducation).
+CARE_NOTE_ROLES = (UserRole.NURSE, UserRole.MIDWIFE, UserRole.ANESTHETIST, UserRole.PHYSIOTHERAPIST)
+CARE_NOTE_LABELS = {
+    UserRole.MIDWIFE: "Sage-femme", UserRole.ANESTHETIST: "Anesthésie", UserRole.PHYSIOTHERAPIST: "Kiné",
+}
+
+
+def _head_department_ids(db: Session, user: User) -> list:
+    return [d.id for d in db.query(Department).filter(
+        Department.establishment_id == user.establishment_id, Department.head_user_id == user.id).all()]
+
+
 def _get_admission_in_scope(db: Session, admission_id: str, current_user: User) -> Admission:
     admission = db.query(Admission).filter(Admission.id == admission_id).first()
     if not admission or admission.establishment_id != current_user.establishment_id:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Hospitalisation introuvable")
+    # Le chef de service ne voit que les hospitalisations de SON service.
+    if current_user.role == UserRole.DEPARTMENT_HEAD and admission.department_id not in _head_department_ids(db, current_user):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Hospitalisation introuvable")
     return admission
 
@@ -196,12 +219,14 @@ def admit_patient(payload: AdmissionCreate, db: Session = Depends(get_db),
 @router.get("/establishment", response_model=list[AdmissionSummaryOut])
 def list_admissions(admission_status: str = "active", db: Session = Depends(get_db),
                      current_user: User = Depends(require_roles(
-                         UserRole.ESTABLISHMENT_ADMIN, UserRole.DOCTOR, UserRole.NURSE, UserRole.HR_MANAGER))):
+                         *READ_ROLES))):
     """Liste des hospitalisations de l'etablissement. Par defaut, seulement
     les actives - le meme principe que pour les rendez-vous du medecin
     (une fois sortie, une hospitalisation ne doit pas encombrer la liste
     courante par defaut)."""
     query = db.query(Admission).filter(Admission.establishment_id == current_user.establishment_id)
+    if current_user.role == UserRole.DEPARTMENT_HEAD:
+        query = query.filter(Admission.department_id.in_(_head_department_ids(db, current_user) or [NIL_UUID]))
     if admission_status in ("active", "discharged"):
         query = query.filter(Admission.status == admission_status)
     admissions = query.order_by(Admission.admission_date.desc()).all()
@@ -211,14 +236,14 @@ def list_admissions(admission_status: str = "active", db: Session = Depends(get_
 @router.get("/{admission_id}", response_model=AdmissionOut)
 def get_admission(admission_id: str, db: Session = Depends(get_db),
                    current_user: User = Depends(require_roles(
-                       UserRole.ESTABLISHMENT_ADMIN, UserRole.DOCTOR, UserRole.NURSE, UserRole.HR_MANAGER))):
+                       *READ_ROLES))):
     admission = _get_admission_in_scope(db, admission_id, current_user)
     return _to_full_out(db, admission)
 
 
 @router.post("/{admission_id}/vitals", response_model=VitalSignsOut, status_code=status.HTTP_201_CREATED)
 def record_vitals(admission_id: str, payload: VitalSignsCreate, db: Session = Depends(get_db),
-                   current_user: User = Depends(require_roles(UserRole.NURSE))):
+                   current_user: User = Depends(require_roles(*CARE_ROLES))):
     admission = _get_admission_in_scope(db, admission_id, current_user)
     if admission.status != "active":
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Cette hospitalisation est terminée")
@@ -259,7 +284,7 @@ def add_progress_note(admission_id: str, payload: ProgressNoteCreate, db: Sessio
 
 @router.post("/{admission_id}/nursing-note", status_code=status.HTTP_201_CREATED)
 def add_nursing_note(admission_id: str, payload: ProgressNoteCreate, db: Session = Depends(get_db),
-                      current_user: User = Depends(require_roles(UserRole.NURSE))):
+                      current_user: User = Depends(require_roles(*CARE_NOTE_ROLES))):
     """
     NOUVEAU (lacune identifiee lors d'un audit complet: "NURSING_NOTE"
     existait deja comme type de document possible, mais AUCUN endpoint ne
@@ -272,10 +297,15 @@ def add_nursing_note(admission_id: str, payload: ProgressNoteCreate, db: Session
     """
     admission = _get_admission_in_scope(db, admission_id, current_user)
 
+    title = payload.title
+    label = CARE_NOTE_LABELS.get(current_user.role)
+    if label and not title.startswith(f"[{label}]"):
+        title = f"[{label}] {title}"[:200]
+
     document = MedicalDocument(
         id=str(uuid.uuid4()), admission_id=admission.id, patient_id=admission.patient_id,
         doctor_id=None, author_user_id=current_user.id, establishment_id=current_user.establishment_id,
-        document_type=DocumentType.NURSING_NOTE, title=payload.title, content=payload.content,
+        document_type=DocumentType.NURSING_NOTE, title=title, content=payload.content,
     )
     db.add(document)
     db.commit()
@@ -285,7 +315,7 @@ def add_nursing_note(admission_id: str, payload: ProgressNoteCreate, db: Session
 
 @router.post("/{admission_id}/medications", response_model=MedicationAdministrationOut, status_code=status.HTTP_201_CREATED)
 def record_medication_administration(admission_id: str, payload: MedicationAdministrationCreate, db: Session = Depends(get_db),
-                                      current_user: User = Depends(require_roles(UserRole.NURSE))):
+                                      current_user: User = Depends(require_roles(UserRole.NURSE, UserRole.MIDWIFE, UserRole.ANESTHETIST))):
     """
     NOUVEAU (lacune identifiee lors d'un audit complet: aucun suivi
     d'administration des medicaments n'existait pour un patient

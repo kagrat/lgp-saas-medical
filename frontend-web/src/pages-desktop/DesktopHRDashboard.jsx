@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react'
-import { Users, CalendarClock, Clock, MessageCircle, MessageSquare } from 'lucide-react'
+import { Users, CalendarClock, Clock, MessageCircle, MessageSquare, Network, Timer, FileBarChart } from 'lucide-react'
+import Organigramme from '../components/Organigramme'
+import AttendanceManager from '../components/AttendanceManager'
+import MonthlyReport from '../components/MonthlyReport'
 import api, { getErrorMessage } from '../api/client'
 import TeamMembers from '../components/TeamMembers'
 import SchedulingManager from '../components/SchedulingManager'
@@ -35,6 +38,9 @@ export default function DesktopHRDashboard() {
   const tabs = [
     { id: 'team', label: 'Équipe', icon: Users },
     { id: 'scheduling', label: 'Planning & Congés', icon: CalendarClock },
+    { id: 'attendance', label: 'Pointage', icon: Timer },
+    { id: 'organigramme', label: 'Organigramme', icon: Network },
+    { id: 'report', label: 'Rapport mensuel', icon: FileBarChart },
     { id: 'my-schedule', label: 'Mon planning', icon: Clock },
     { id: 'messages', label: 'Messages', icon: MessageSquare },
     { id: 'internal-messages', label: 'Messagerie interne', icon: MessageCircle },
@@ -55,6 +61,9 @@ export default function DesktopHRDashboard() {
 
       {tab === 'team' && <TeamMembers />}
       {tab === 'scheduling' && <SchedulingManager />}
+      {tab === 'attendance' && <AttendanceManager />}
+      {tab === 'organigramme' && <Organigramme />}
+      {tab === 'report' && <MonthlyReport />}
       {tab === 'my-schedule' && <MySchedule />}
 
       {tab === 'messages' && <PatientMessaging />}

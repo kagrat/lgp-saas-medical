@@ -31,3 +31,6 @@ python-dotenv>=1.2.2
 # Envoi des SMS (app/services/notifications.py). Etait oublie: ne figurait que dans
 # les dependances de test, le serveur de production n'aurait pas demarre.
 httpx~=0.28
+
+# Export Excel du rapport mensuel (app/routers/reports.py)
+openpyxl~=3.1

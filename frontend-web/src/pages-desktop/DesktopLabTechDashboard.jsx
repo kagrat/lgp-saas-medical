@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { FlaskConical, Clipboard, MessageSquare, Clock } from 'lucide-react'
-import api, { getErrorMessage } from '../api/client'
+import api, { getErrorMessage, getRole } from '../api/client'
 import { LabStatsCards, RegisterTestByStaff } from '../components/LabStaffTools'
 import { LAB_STATUSES, LAB_STATUS_LABELS, LAB_STEPS } from '../components/LabStatus'
 import FilterTabs from '../components/FilterTabs'
@@ -100,7 +100,7 @@ export default function DesktopLabTechDashboard() {
 
   return (
     <SidebarLayout
-      portalLabel="Portail Laboratoire"
+      portalLabel={getRole() === 'radiologist' ? 'Portail Radiologie' : 'Portail Laboratoire'}
       title={establishment ? establishment.name : 'Chargement...'}
       subtitle="Ton espace technicien laboratoire."
       tabs={tabs}

@@ -10,11 +10,14 @@ import DesktopHRDashboard from './pages-desktop/DesktopHRDashboard'
 import DesktopNurseDashboard from './pages-desktop/DesktopNurseDashboard'
 import DesktopAccountantDashboard from './pages-desktop/DesktopAccountantDashboard'
 import DesktopReceptionistDashboard from './pages-desktop/DesktopReceptionistDashboard'
+import DesktopDepartmentHeadDashboard from './pages-desktop/DesktopDepartmentHeadDashboard'
+import DesktopMaintenanceDashboard from './pages-desktop/DesktopMaintenanceDashboard'
 import DesktopComingSoonDashboard from './pages-desktop/DesktopComingSoonDashboard'
 import EstablishmentAdmin from './pages/EstablishmentAdmin'
 import SuperAdminDashboard from './pages/SuperAdminDashboard'
 import Profile from './pages/Profile'
 import DesktopNavbar from './components/DesktopNavbar'
+import OfflineBanner from './components/OfflineBanner'
 import { getRole } from './api/client'
 
 // Le Super Admin n'a pas de menu lateral comme les autres roles: sans cette barre
@@ -33,6 +36,7 @@ function WithTopBarForSuperAdmin({ children }) {
 export default function AppDesktop() {
   return (
     <div className="min-h-screen bg-paper">
+      <OfflineBanner />
       <Routes>
         <Route path="/desktop.html" element={<DesktopLogin />} />
         <Route path="/" element={<DesktopLogin />} />
@@ -72,6 +76,30 @@ export default function AppDesktop() {
         <Route
           path="/mon-espace-comptabilite"
           element={<ProtectedRoute allowedRoles={['accountant']}><DesktopAccountantDashboard /></ProtectedRoute>}
+        />
+        <Route
+          path="/mon-espace-chef-service"
+          element={<ProtectedRoute allowedRoles={['department_head']}><DesktopDepartmentHeadDashboard /></ProtectedRoute>}
+        />
+        <Route
+          path="/mon-espace-sage-femme"
+          element={<ProtectedRoute allowedRoles={['midwife']}><DesktopNurseDashboard /></ProtectedRoute>}
+        />
+        <Route
+          path="/mon-espace-anesthesiste"
+          element={<ProtectedRoute allowedRoles={['anesthetist']}><DesktopNurseDashboard /></ProtectedRoute>}
+        />
+        <Route
+          path="/mon-espace-kine"
+          element={<ProtectedRoute allowedRoles={['physiotherapist']}><DesktopNurseDashboard /></ProtectedRoute>}
+        />
+        <Route
+          path="/mon-espace-radiologie"
+          element={<ProtectedRoute allowedRoles={['radiologist']}><DesktopLabTechDashboard /></ProtectedRoute>}
+        />
+        <Route
+          path="/mon-espace-maintenance"
+          element={<ProtectedRoute allowedRoles={['maintenance_agent']}><DesktopMaintenanceDashboard /></ProtectedRoute>}
         />
         <Route
           path="/super-admin"

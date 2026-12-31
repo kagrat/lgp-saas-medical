@@ -44,6 +44,7 @@ STAFF_ROLES = {
     # connecter a l'application desktop depuis leur creation, rejetes a tort
     # avec le message reserve aux comptes patient.
     UserRole.NURSE, UserRole.RECEPTIONIST, UserRole.ACCOUNTANT, UserRole.HR_MANAGER,
+    UserRole.DEPARTMENT_HEAD, UserRole.MIDWIFE, UserRole.ANESTHETIST, UserRole.PHYSIOTHERAPIST, UserRole.RADIOLOGIST, UserRole.MAINTENANCE_AGENT,
 }
 
 

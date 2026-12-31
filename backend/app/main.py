@@ -5,6 +5,7 @@ Lancement local: uvicorn app.main:app --reload
 Voir README.md a la racine du projet pour l'installation complete, et
 docs/EXPLOITATION.md pour l'exploitation (deploiement, sauvegardes, incidents).
 """
+import asyncio
 import logging
 from contextlib import asynccontextmanager
 
@@ -17,13 +18,34 @@ from app.config import get_settings
 from app.database import Base, engine
 from app.observability import RequestContextMiddleware, configure_logging
 from app.schema_status import get_schema_status
-from app.routers import auth, establishments, doctors, appointments, pharmacy, dashboard, health_records, lab, messages, audit, patients, users, opening_hours, platform, services, lab_catalog, support, admissions, billing, notifications, inventory, scheduling, equipment, suppliers
+from app.routers import auth, establishments, doctors, appointments, pharmacy, dashboard, health_records, lab, messages, audit, patients, users, opening_hours, platform, services, lab_catalog, support, admissions, billing, notifications, inventory, scheduling, equipment, suppliers, reports, hr_ops
 from app.routers import settings as settings_router
 
 settings = get_settings()
 # Journaux JSON en production (analysables); texte lisible en developpement.
 configure_logging(settings.log_level, json_logs=settings.is_production)
 logger = logging.getLogger("lgp")
+
+
+def _run_reminders_once() -> None:
+    from app.database import SessionLocal
+    from app.services.reminders import send_due_reminders
+    with SessionLocal() as db:
+        send_due_reminders(db)
+
+
+async def _reminder_loop() -> None:
+    """Passage periodique des rappels RDV. Ne s'arrete jamais sur une erreur."""
+    interval = max(1, settings.reminder_interval_minutes) * 60
+    await asyncio.sleep(30)
+    while True:
+        try:
+            await asyncio.to_thread(_run_reminders_once)
+        except asyncio.CancelledError:
+            raise
+        except Exception:  # noqa: BLE001
+            logger.exception("Passage des rappels en echec")
+        await asyncio.sleep(interval)
 
 
 @asynccontextmanager
@@ -53,7 +75,13 @@ async def lifespan(app: FastAPI):
     if app.state.schema_status["state"] in ("behind", "unversioned"):
         logger.warning("Schema de la base: %s (voir docs/EXPLOITATION.md, section Migrations)", app.state.schema_status)
     logger.info("Application demarree (environnement=%s)", settings.environment)
+
+    reminder_task = None
+    if settings.reminders_enabled and settings.environment != "test":
+        reminder_task = asyncio.create_task(_reminder_loop())
     yield
+    if reminder_task:
+        reminder_task.cancel()
     # Ferme proprement les connexions PostgreSQL a l'arret (inutile pour SQLite, utilise en tests).
     if engine.dialect.name != "sqlite":
         engine.dispose()
@@ -117,6 +145,9 @@ app.include_router(inventory.router)
 app.include_router(scheduling.router)
 app.include_router(equipment.router)
 app.include_router(suppliers.router)
+app.include_router(reports.router)
+app.include_router(reports.reminders_router)
+app.include_router(hr_ops.router)
 
 
 @app.get("/health/live", include_in_schema=False)

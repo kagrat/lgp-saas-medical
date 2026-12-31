@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { LogOut, Menu, X } from 'lucide-react'
 import { clearSession } from '../api/client'
 import logo from '../assets/logo-transparent.png'
+import ClockWidget from './ClockWidget'
 
 // CORRECTIF (meme categorie de bug que celui trouve dans api/client.js):
 // ce composant est utilise par TOUS les tableaux de bord du personnel,
@@ -131,6 +132,8 @@ export default function SidebarLayout({
             </button>
           ))}
         </nav>
+
+        <ClockWidget />
 
         <button
           onClick={handleLogout}

@@ -41,6 +41,17 @@ def send_confirmation_email(to_email: str, subject: str, body: str) -> bool:
     return True
 
 
+def normalize_phone(raw: str) -> str | None:
+    """Met un numero au format international E.164 (+22901234567). None si inutilisable."""
+    import re
+    digits = re.sub(r"[\s.\-()]", "", raw or "")
+    if digits.startswith("00"):
+        digits = "+" + digits[2:]
+    if not digits.startswith("+"):
+        digits = "+" + settings.sms_default_country_code + digits
+    return digits if re.fullmatch(r"\+\d{8,15}", digits) else None
+
+
 def send_sms(to_phone: str, message: str) -> bool:
     """
     Envoie un SMS via l'API REST Twilio. Retourne False (sans lever
@@ -54,6 +65,10 @@ def send_sms(to_phone: str, message: str) -> bool:
     croire silencieusement que le SMS est parti.
     """
     if not (settings.twilio_account_sid and settings.twilio_auth_token and settings.twilio_from_number):
+        return False
+
+    to_phone = normalize_phone(to_phone)
+    if not to_phone:
         return False
 
     url = f"https://api.twilio.com/2010-04-01/Accounts/{settings.twilio_account_sid}/Messages.json"

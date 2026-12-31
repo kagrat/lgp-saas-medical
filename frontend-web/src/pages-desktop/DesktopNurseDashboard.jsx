@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
-import { BedDouble, Clock, ClipboardCheck, MessageCircle, MessageSquare } from 'lucide-react'
-import api, { getErrorMessage } from '../api/client'
+import { BedDouble, Clock, ClipboardCheck, MessageCircle, MessageSquare, Network, Wrench } from 'lucide-react'
+import api, { getErrorMessage, getRole } from '../api/client'
+import Organigramme from '../components/Organigramme'
+import EquipmentIssueReport from '../components/EquipmentIssueReport'
 import MySchedule from '../components/MySchedule'
 import AppointmentCheckIn from '../components/AppointmentCheckIn'
 import SidebarLayout from '../components/SidebarLayout'
@@ -15,7 +17,18 @@ import UserProfileBadge from '../components/UserProfileBadge'
  * infirmier(e) reel - liste des patients hospitalises actifs, releve des
  * constantes vitales.
  */
+const CARE_ROLE_COPY = {
+  nurse: { portal: 'Portail Infirmier', title: 'Espace infirmier(ère)' },
+  midwife: { portal: 'Portail Sage-femme', title: 'Espace sage-femme' },
+  anesthetist: { portal: 'Portail Anesthésie', title: 'Espace anesthésiste' },
+  physiotherapist: { portal: 'Portail Kinésithérapie', title: 'Espace kinésithérapeute' },
+}
+
 export default function DesktopNurseDashboard() {
+  const role = getRole()
+  const copy = CARE_ROLE_COPY[role] || CARE_ROLE_COPY.nurse
+  // Le kinesitherapeute tient des notes de soins mais ne saisit ni constantes ni medicaments.
+  const canVitals = role !== 'physiotherapist'
   const [tab, setTab] = useState('patients')
   const [admissions, setAdmissions] = useState([])
   const [error, setError] = useState('')
@@ -141,12 +154,14 @@ export default function DesktopNurseDashboard() {
     { id: 'schedule', label: 'Mon planning', icon: Clock },
     { id: 'messages', label: 'Messages', icon: MessageSquare },
     { id: 'internal-messages', label: 'Messagerie interne', icon: MessageCircle },
+    { id: 'organigramme', label: 'Organigramme', icon: Network },
+    { id: 'panne', label: 'Signaler une panne', icon: Wrench },
   ]
 
   return (
     <SidebarLayout
-      portalLabel="Portail Infirmier"
-      title="Espace infirmier(ère)"
+      portalLabel={copy.portal}
+      title={copy.title}
       subtitle="Consulte un patient pour relever ses constantes vitales, ou ton propre planning."
       tabs={tabs}
       activeTab={tab}
@@ -163,6 +178,10 @@ export default function DesktopNurseDashboard() {
       {tab === 'internal-messages' && <InternalMessaging />}
 
       {tab === 'arrivees' && <AppointmentCheckIn />}
+
+      {tab === 'organigramme' && <Organigramme />}
+
+      {tab === 'panne' && <EquipmentIssueReport />}
 
       {tab === 'patients' && (
         <div>
@@ -193,6 +212,7 @@ export default function DesktopNurseDashboard() {
                 </button>
               </div>
 
+              {canVitals && (<>
               <div className="bg-white rounded-lg p-4 mb-4">
                 <p className="text-sm font-medium text-forest-900 mb-2">Relever les constantes</p>
                 {vitalsMessage && <p className="text-forest-900 bg-forest-50 border border-forest-300 rounded-lg p-2 mb-3 text-sm">{vitalsMessage}</p>}
@@ -283,6 +303,7 @@ export default function DesktopNurseDashboard() {
                   </div>
                 ))}
               </div>
+              </>)}
 
               {/* NOUVEAU (lacune identifiee lors d'un audit complet):
                   dossier de soins infirmiers, distinct du dossier medical

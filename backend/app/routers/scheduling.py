@@ -19,11 +19,23 @@ from app.deps import require_roles, get_current_user
 router = APIRouter(prefix="/scheduling", tags=["planning"])
 
 MANAGEMENT_ROLES = (UserRole.ESTABLISHMENT_ADMIN, UserRole.HR_MANAGER)
+# Le chef de service valide les conges/gardes de SON service uniquement.
+LEAVE_REVIEW_ROLES = MANAGEMENT_ROLES + (UserRole.DEPARTMENT_HEAD,)
+
+
+def _head_member_ids(db, head):
+    from app.models import Department, StaffProfile
+    dept_ids = [d.id for d in db.query(Department).filter(
+        Department.establishment_id == head.establishment_id, Department.head_user_id == head.id).all()]
+    if not dept_ids:
+        return []
+    return [sp.user_id for sp in db.query(StaffProfile).filter(StaffProfile.department_id.in_(dept_ids)).all()]
 # Tout le personnel salarie peut avoir un planning/demander un conge -
 # n'inclut pas PATIENT ni SUPER_ADMIN.
 ALL_STAFF_ROLES = (
     UserRole.ESTABLISHMENT_ADMIN, UserRole.DOCTOR, UserRole.SECRETARY, UserRole.PHARMACIST,
     UserRole.LAB_TECHNICIAN, UserRole.NURSE, UserRole.RECEPTIONIST, UserRole.ACCOUNTANT, UserRole.HR_MANAGER,
+    UserRole.DEPARTMENT_HEAD, UserRole.MIDWIFE, UserRole.ANESTHETIST, UserRole.PHYSIOTHERAPIST, UserRole.RADIOLOGIST, UserRole.MAINTENANCE_AGENT,
 )
 
 
@@ -173,8 +185,10 @@ def my_leave_requests(db: Session = Depends(get_db), current_user: User = Depend
 
 @router.get("/leave-requests/establishment", response_model=list[LeaveRequestOut])
 def establishment_leave_requests(leave_status: str = None, db: Session = Depends(get_db),
-                                  current_user: User = Depends(require_roles(*MANAGEMENT_ROLES))):
+                                  current_user: User = Depends(require_roles(*LEAVE_REVIEW_ROLES))):
     query = db.query(LeaveRequest).filter(LeaveRequest.establishment_id == current_user.establishment_id)
+    if current_user.role == UserRole.DEPARTMENT_HEAD:
+        query = query.filter(LeaveRequest.user_id.in_(_head_member_ids(db, current_user) or ["00000000-0000-0000-0000-000000000000"]))
     if leave_status:
         query = query.filter(LeaveRequest.status == leave_status)
     leaves = query.order_by(LeaveRequest.created_at.desc()).all()
@@ -183,11 +197,12 @@ def establishment_leave_requests(leave_status: str = None, db: Session = Depends
 
 @router.patch("/leave-requests/{leave_id}/review", response_model=LeaveRequestOut)
 def review_leave_request(leave_id: str, payload: LeaveRequestReview, db: Session = Depends(get_db),
-                          current_user: User = Depends(require_roles(*MANAGEMENT_ROLES))):
+                          current_user: User = Depends(require_roles(*LEAVE_REVIEW_ROLES))):
     leave = db.query(LeaveRequest).filter(
         LeaveRequest.id == leave_id, LeaveRequest.establishment_id == current_user.establishment_id
     ).first()
-    if not leave:
+    if not leave or (current_user.role == UserRole.DEPARTMENT_HEAD
+                     and leave.user_id not in _head_member_ids(db, current_user)):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Demande introuvable")
     if leave.status != "pending":
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Cette demande a déjà été traitée")

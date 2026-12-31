@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import api, { getErrorMessage } from '../api/client'
 import { DocumentTypeBadge, SELECTABLE_DOCUMENT_TYPES, DOCUMENT_TYPE_LABELS } from './DocumentType'
 import PrescriptionItemsEditor from './PrescriptionItemsEditor'
-import { downloadDocumentAsPdf } from '../utils/pdf'
+import { downloadDocumentAsPdf, printPrescription } from '../utils/pdf'
 import ConsultationHistory, { DocumentIdentity } from './ConsultationHistory'
 
 function calculateAge(dateOfBirth) {
@@ -555,6 +555,12 @@ export default function MyPatients({ initialPatientId }) {
                               {/* NOUVEAU (demande M. Faustin): le medecin peut
                                   desormais telecharger un document depuis
                                   son propre espace, pas seulement le patient. */}
+                              {d.document_type === 'prescription' && (
+                                <button onClick={() => printPrescription({ doc: { ...d, doctor_name: d.doctor_name, establishment_name: d.establishment_name || detail?.establishment_name, dossier_number: d.dossier_number || detail?.dossier_number }, patientName: detail?.full_name })}
+                                  className="text-xs text-primary-700 hover:underline">
+                                  Imprimer
+                                </button>
+                              )}
                               <button onClick={() => downloadDocument(d)} className="text-xs text-secondary-600 hover:underline">
                                 Télécharger
                               </button>

@@ -11,6 +11,12 @@ const STAFF_ROLES = [
   { value: 'receptionist', label: "Agent d'accueil" },
   { value: 'accountant', label: 'Comptable' },
   { value: 'hr_manager', label: 'Responsable RH' },
+  { value: 'department_head', label: 'Chef de service' },
+  { value: 'midwife', label: 'Sage-femme' },
+  { value: 'anesthetist', label: 'Anesthésiste' },
+  { value: 'physiotherapist', label: 'Kinésithérapeute' },
+  { value: 'radiologist', label: 'Radiologue' },
+  { value: 'maintenance_agent', label: 'Agent de maintenance' },
 ]
 
 const EMPTY_FORM = { email: '', password: '', full_name: '', phone: '', role: 'secretary', department_id: '', position_title: '', hire_date: '', contract_type: '', license_number: '' }

@@ -9,9 +9,12 @@
  * Super Admin, avec un ecran de connexion dedie et une application des
  * roles egalement verifiee cote serveur (voir backend/app/routers/auth.py).
  *
- * LIMITE HONNETE A CONNAITRE (mode hors ligne):
- * Voir la note detaillee dans le README - le vrai mode hors-ligne (base
- * locale + synchronisation) reste un chantier a part, non traite ici.
+ * MODE HORS LIGNE (perimetre reel):
+ * - l'application s'ouvre sans connexion (service worker, voir frontend-web/public/sw-desktop.js)
+ *   et affiche un bandeau "hors ligne";
+ * - si la page principale est injoignable, offline.html s'affiche et reessaie seule;
+ * - les donnees patients ne sont volontairement PAS conservees sur le poste;
+ * - une base locale avec synchronisation reste un chantier a part (voir docs/EXPLOITATION.md).
  */
 const { app, BrowserWindow, ipcMain, Menu } = require('electron')
 const path = require('path')
@@ -45,14 +48,17 @@ function createWindow() {
 
   win.loadURL(`${config.web_dashboard_url}/desktop.html`)
 
-  win.webContents.on('did-fail-load', () => {
-    win.webContents.executeJavaScript(
-      `document.body.innerHTML = '<div style="font-family:sans-serif;padding:40px;text-align:center;">
-        <h2>Connexion au serveur impossible</h2>
-        <p>Vérifie ta connexion internet.</p>
-      </div>'`
-    )
+  // Hors ligne / serveur injoignable: page locale (fournie avec l'application, donc toujours
+  // disponible) qui reessaie toute seule toutes les 8 secondes et recharge l'application
+  // des que la connexion revient. Seuls les echecs de la page principale comptent.
+  let retryTimer = null
+  win.webContents.on('did-fail-load', (_event, errorCode, _desc, validatedURL, isMainFrame) => {
+    if (!isMainFrame || errorCode === -3) return // -3 = chargement annule volontairement
+    win.loadFile(path.join(__dirname, 'offline.html'))
+    clearTimeout(retryTimer)
+    retryTimer = setTimeout(() => { if (!win.isDestroyed()) win.loadURL(`${config.web_dashboard_url}/desktop.html`) }, 8000)
   })
+  win.on('closed', () => clearTimeout(retryTimer))
 
   // CORRECTIF (bug reel rencontre en test): contrairement a un navigateur
   // classique, une BrowserWindow Electron nue n'a AUCUN raccourci

@@ -15,7 +15,7 @@ from typing import Optional
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import Notification, User, UserRole
+from app.models import Notification, User, UserRole, NEW_STAFF_ROLES
 from app.timeutils import utcnow
 from app.schemas import NotificationOut
 from app.deps import require_roles
@@ -144,7 +144,7 @@ def notify_new_message(db: Session, *, establishment_id: str, recipient_user_id:
 @router.get("/establishment", response_model=list[NotificationOut])
 def list_notifications(unread_only: bool = False, db: Session = Depends(get_db),
                         current_user: User = Depends(require_roles(
-                            UserRole.ESTABLISHMENT_ADMIN, UserRole.HR_MANAGER, UserRole.ACCOUNTANT,
+                            UserRole.ESTABLISHMENT_ADMIN, UserRole.HR_MANAGER, UserRole.ACCOUNTANT, *NEW_STAFF_ROLES,
                             # CORRIGE (lacune identifiee lors d'un audit complet): le
                             # pharmacien ne pouvait jamais voir les alertes de stock bas
                             # generees sur SA PROPRE pharmacie - seul l'admin les voyait,
@@ -176,7 +176,7 @@ def list_notifications(unread_only: bool = False, db: Session = Depends(get_db),
 @router.patch("/{notification_id}/read", response_model=NotificationOut)
 def mark_read(notification_id: str, db: Session = Depends(get_db),
               current_user: User = Depends(require_roles(
-                  UserRole.ESTABLISHMENT_ADMIN, UserRole.HR_MANAGER, UserRole.ACCOUNTANT, UserRole.PHARMACIST,
+                  UserRole.ESTABLISHMENT_ADMIN, UserRole.HR_MANAGER, UserRole.ACCOUNTANT, *NEW_STAFF_ROLES, UserRole.PHARMACIST,
                   UserRole.DOCTOR, UserRole.LAB_TECHNICIAN))):
     notification = db.query(Notification).filter(
         Notification.id == notification_id, Notification.establishment_id == current_user.establishment_id,
@@ -194,7 +194,7 @@ def mark_read(notification_id: str, db: Session = Depends(get_db),
 @router.post("/read-all", status_code=204)
 def mark_all_read(db: Session = Depends(get_db),
                    current_user: User = Depends(require_roles(
-                       UserRole.ESTABLISHMENT_ADMIN, UserRole.HR_MANAGER, UserRole.ACCOUNTANT, UserRole.PHARMACIST,
+                       UserRole.ESTABLISHMENT_ADMIN, UserRole.HR_MANAGER, UserRole.ACCOUNTANT, *NEW_STAFF_ROLES, UserRole.PHARMACIST,
                        UserRole.DOCTOR, UserRole.LAB_TECHNICIAN))):
     db.query(Notification).filter(
         Notification.establishment_id == current_user.establishment_id,

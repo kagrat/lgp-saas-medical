@@ -7,6 +7,8 @@ const ROLE_LABELS = {
   receptionist: 'Réceptionniste', pharmacist: 'Pharmacien(ne)',
   lab_technician: 'Technicien(ne) labo', accountant: 'Comptable',
   hr_manager: 'Ressources humaines', establishment_admin: 'Administrateur(rice)',
+  department_head: 'Chef de service', midwife: 'Sage-femme', anesthetist: 'Anesthésiste',
+  physiotherapist: 'Kinésithérapeute', radiologist: 'Radiologue', maintenance_agent: 'Agent de maintenance',
   patient: 'Patient',
 }
 

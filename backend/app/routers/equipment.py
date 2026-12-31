@@ -11,8 +11,10 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import Equipment, Department, User, UserRole
+from app.models import Equipment, Department, Notification, User, UserRole, AuditLog
+from pydantic import BaseModel, Field
 from app.schemas import GeneralEquipmentCreate, GeneralEquipmentOut
+from app.timeutils import utcnow
 from app.deps import require_roles
 from app.routers.notifications import create_maintenance_alert
 
@@ -58,14 +60,15 @@ def create_equipment(payload: GeneralEquipmentCreate, db: Session = Depends(get_
 
 @router.get("/mine", response_model=list[GeneralEquipmentOut])
 def list_equipment(db: Session = Depends(get_db),
-                    current_user: User = Depends(require_roles(UserRole.ESTABLISHMENT_ADMIN, UserRole.HR_MANAGER))):
+                    current_user: User = Depends(require_roles(
+                        UserRole.ESTABLISHMENT_ADMIN, UserRole.HR_MANAGER, UserRole.MAINTENANCE_AGENT))):
     items = db.query(Equipment).filter(Equipment.establishment_id == current_user.establishment_id).order_by(Equipment.name).all()
     return [_to_out(i) for i in items]
 
 
 @router.patch("/{equipment_id}", response_model=GeneralEquipmentOut)
 def update_equipment(equipment_id: str, payload: GeneralEquipmentCreate, db: Session = Depends(get_db),
-                      current_user: User = Depends(require_roles(UserRole.ESTABLISHMENT_ADMIN))):
+                      current_user: User = Depends(require_roles(UserRole.ESTABLISHMENT_ADMIN, UserRole.MAINTENANCE_AGENT))):
     item = db.query(Equipment).filter(
         Equipment.id == equipment_id, Equipment.establishment_id == current_user.establishment_id
     ).first()
@@ -81,9 +84,12 @@ def update_equipment(equipment_id: str, payload: GeneralEquipmentCreate, db: Ses
 
     was_due = bool(item.next_maintenance_date and item.next_maintenance_date <= date.today())
 
-    item.name = payload.name
-    item.category = payload.category
-    item.department_id = payload.department_id
+    if current_user.role == UserRole.ESTABLISHMENT_ADMIN:
+        # Seul l'admin modifie l'identite de l'equipement; l'agent de
+        # maintenance ne touche qu'a l'etat, aux notes et aux dates.
+        item.name = payload.name
+        item.category = payload.category
+        item.department_id = payload.department_id
     item.status = payload.status
     item.notes = payload.notes
     item.last_maintenance_date = payload.last_maintenance_date
@@ -99,6 +105,46 @@ def update_equipment(equipment_id: str, payload: GeneralEquipmentCreate, db: Ses
     db.commit()
     db.refresh(item)
     return _to_out(item)
+
+
+class EquipmentIssueReport(BaseModel):
+    description: str = Field(min_length=3, max_length=500)
+
+
+REPORTER_ROLES = (
+    UserRole.ESTABLISHMENT_ADMIN, UserRole.DOCTOR, UserRole.NURSE, UserRole.MIDWIFE, UserRole.ANESTHETIST,
+    UserRole.PHYSIOTHERAPIST, UserRole.RADIOLOGIST, UserRole.LAB_TECHNICIAN, UserRole.DEPARTMENT_HEAD,
+    UserRole.RECEPTIONIST, UserRole.SECRETARY, UserRole.PHARMACIST,
+)
+
+
+@router.post("/{equipment_id}/report-issue", status_code=status.HTTP_201_CREATED)
+def report_issue(equipment_id: str, payload: EquipmentIssueReport, db: Session = Depends(get_db),
+                 current_user: User = Depends(require_roles(*REPORTER_ROLES))):
+    """Signalement d'une panne par le personnel: alerte visible dans la cloche
+    de l'admin et des agents de maintenance de l'etablissement."""
+    item = db.query(Equipment).filter(
+        Equipment.id == equipment_id, Equipment.establishment_id == current_user.establishment_id
+    ).first()
+    if not item:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Équipement introuvable")
+    db.add(Notification(
+        id=str(uuid.uuid4()), establishment_id=current_user.establishment_id, user_id=None,
+        notification_type="equipment_issue", title=f"Panne signalée : {item.name}"[:200],
+        message=f"{current_user.full_name} : {payload.description}"[:500],
+    ))
+    db.add(AuditLog(user_id=current_user.id, establishment_id=current_user.establishment_id,
+                    action="report_equipment_issue", details=f"{item.name}: {payload.description}"[:300]))
+    db.commit()
+    return {"detail": "Signalement transmis à la maintenance"}
+
+
+@router.get("/reportable", response_model=list[GeneralEquipmentOut])
+def list_reportable_equipment(db: Session = Depends(get_db),
+                              current_user: User = Depends(require_roles(*REPORTER_ROLES))):
+    """Liste (lecture seule) pour choisir l'equipement a signaler."""
+    items = db.query(Equipment).filter(Equipment.establishment_id == current_user.establishment_id).order_by(Equipment.name).all()
+    return [_to_out(i) for i in items]
 
 
 @router.delete("/{equipment_id}", status_code=status.HTTP_204_NO_CONTENT)

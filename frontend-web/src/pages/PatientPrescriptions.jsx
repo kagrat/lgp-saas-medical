@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import api, { getErrorMessage } from '../api/client'
-import { downloadDocumentAsPdf } from '../utils/pdf'
+import { printPrescription, downloadPrescriptionPdf } from '../utils/pdf'
 
 /**
  * "Mes ordonnances" = la SEULE maison des ordonnances (retour de M. Faustin:
@@ -62,16 +62,11 @@ export default function PatientPrescriptions() {
     if (focusDoc && focusRef.current) focusRef.current.scrollIntoView({ block: 'center', behavior: 'smooth' })
   }, [focusDoc])
 
-  function downloadPdf(doc) {
-    downloadDocumentAsPdf({
-      title: doc.title, subtitle: 'Ordonnance', dossierNumber: doc.dossier_number,
-      meta: [
-        `Médecin: ${doc.doctor_name}`, `Établissement: ${doc.establishment_name}`,
-        `Date: ${new Date(doc.created_at).toLocaleDateString('fr-FR')}`,
-      ],
-      content: doc.content, filename: `${doc.title.replace(/[^a-z0-9]/gi, '_')}.pdf`,
-    })
-  }
+  const [myName, setMyName] = useState('')
+  useEffect(() => {
+    api.get('/auth/me').then(({ data }) => setMyName(data.full_name || '')).catch(() => {})
+  }, [])
+  const patientName = () => myName
 
   const shown = focusDoc ? [focusDoc, ...prescriptions.filter((d) => d.id !== focusDoc.id)] : prescriptions
 
@@ -106,7 +101,10 @@ export default function PatientPrescriptions() {
                 <button onClick={() => setExpandedId(expandedId === doc.id ? null : doc.id)} aria-expanded={expandedId === doc.id} className="text-xs text-primary-700 hover:underline">
                   {expandedId === doc.id ? 'Masquer' : 'Voir'}
                 </button>
-                <button onClick={() => downloadPdf(doc)} className="text-xs text-amber-600 hover:underline">
+                <button onClick={() => printPrescription({ doc, patientName: patientName(doc) })} className="text-xs text-primary-700 hover:underline">
+                  Imprimer
+                </button>
+                <button onClick={() => downloadPrescriptionPdf({ doc, patientName: patientName(doc) })} className="text-xs text-amber-600 hover:underline">
                   Télécharger PDF
                 </button>
               </div>

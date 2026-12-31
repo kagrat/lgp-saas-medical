@@ -8,6 +8,7 @@ import sys
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 os.environ.setdefault("DATABASE_URL", "sqlite:///:memory:")
+os.environ.setdefault("REMINDERS_ENABLED", "false")
 os.environ.setdefault("JWT_SECRET_KEY", "test-secret-key-not-for-production-0123456789")
 
 import pytest

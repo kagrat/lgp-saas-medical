@@ -25,3 +25,10 @@ ReactDOM.createRoot(document.getElementById('root')).render(
     </MaintenanceGate>
   </React.StrictMode>,
 )
+
+// Ouverture possible hors connexion (fichiers de l'application uniquement, jamais les donnees patients).
+if ('serviceWorker' in navigator && import.meta.env.PROD) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw-desktop.js').catch(() => {})
+  })
+}
