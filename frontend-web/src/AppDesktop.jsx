@@ -17,7 +17,7 @@ import EstablishmentAdmin from './pages/EstablishmentAdmin'
 import SuperAdminDashboard from './pages/SuperAdminDashboard'
 import Profile from './pages/Profile'
 import DesktopNavbar from './components/DesktopNavbar'
-import OfflineBanner from './components/OfflineBanner'
+import OfflineCenter from './components/OfflineCenter'
 import { getRole } from './api/client'
 
 // Le Super Admin n'a pas de menu lateral comme les autres roles: sans cette barre
@@ -36,7 +36,7 @@ function WithTopBarForSuperAdmin({ children }) {
 export default function AppDesktop() {
   return (
     <div className="min-h-screen bg-paper">
-      <OfflineBanner />
+      <OfflineCenter />
       <Routes>
         <Route path="/desktop.html" element={<DesktopLogin />} />
         <Route path="/" element={<DesktopLogin />} />

@@ -16,9 +16,10 @@ from sqlalchemy import text
 
 from app.config import get_settings
 from app.database import Base, engine
+from app.idempotency import IdempotencyMiddleware
 from app.observability import RequestContextMiddleware, configure_logging
 from app.schema_status import get_schema_status
-from app.routers import auth, establishments, doctors, appointments, pharmacy, dashboard, health_records, lab, messages, audit, patients, users, opening_hours, platform, services, lab_catalog, support, admissions, billing, notifications, inventory, scheduling, equipment, suppliers, reports, hr_ops
+from app.routers import auth, establishments, doctors, appointments, pharmacy, dashboard, health_records, lab, messages, audit, patients, users, opening_hours, platform, services, lab_catalog, support, admissions, billing, notifications, inventory, scheduling, equipment, suppliers, reports, hr_ops, offline
 from app.routers import settings as settings_router
 
 settings = get_settings()
@@ -101,6 +102,7 @@ app = FastAPI(
 # l'exterieur de RequestContextMiddleware pour que meme les reponses d'erreur
 # (500, 503, 413) portent les en-tetes CORS: sans cela le navigateur affiche une
 # erreur reseau opaque au lieu du vrai message.
+app.add_middleware(IdempotencyMiddleware)
 app.add_middleware(
     RequestContextMiddleware,
     is_production=settings.is_production,
@@ -115,8 +117,8 @@ app.add_middleware(
     allow_origins=settings.cors_origins_list,
     allow_credentials=True,
     allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE"],
-    allow_headers=["Authorization", "Content-Type", "X-Client-Type", "X-Request-ID"],
-    expose_headers=["X-Request-ID", "Retry-After"],
+    allow_headers=["Authorization", "Content-Type", "X-Client-Type", "X-Request-ID", "Idempotency-Key"],
+    expose_headers=["X-Request-ID", "Retry-After", "Idempotent-Replay"],
     max_age=600,
 )
 
@@ -147,6 +149,7 @@ app.include_router(equipment.router)
 app.include_router(suppliers.router)
 app.include_router(reports.router)
 app.include_router(reports.reminders_router)
+app.include_router(offline.router)
 app.include_router(hr_ops.router)
 
 

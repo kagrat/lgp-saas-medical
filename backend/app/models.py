@@ -12,7 +12,7 @@ from datetime import datetime
 from app.timeutils import utcnow
 
 from sqlalchemy import (
-    Column, String, Boolean, Integer, Float, DateTime, ForeignKey, Enum, Text, Date, Time, Index
+    Column, String, Boolean, Integer, Float, DateTime, ForeignKey, Enum, Text, Date, Time, Index, UniqueConstraint
 )
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship
@@ -1076,6 +1076,22 @@ class Shift(Base):
     user = relationship("User", foreign_keys=[user_id])
     department = relationship("Department")
     created_by = relationship("User", foreign_keys=[created_by_user_id])
+
+
+class IdempotencyKey(Base):
+    """Memorise le resultat d'une ecriture rejouable (voir app/idempotency.py)."""
+    __tablename__ = "idempotency_keys"
+
+    id = Column(UUID(as_uuid=False), primary_key=True, default=gen_uuid)
+    user_id = Column(String(64), nullable=False)
+    key = Column(String(100), nullable=False)
+    fingerprint = Column(String(64), nullable=False)
+    response_status = Column(Integer, nullable=True)
+    response_body = Column(Text, nullable=True)
+    content_type = Column(String(100), nullable=True)
+    created_at = Column(DateTime, nullable=False, default=utcnow)
+
+    __table_args__ = (UniqueConstraint("user_id", "key", name="uq_idempotency_user_key"),)
 
 
 class AttendanceRecord(Base):

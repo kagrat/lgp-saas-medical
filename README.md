@@ -26,7 +26,7 @@ Chaque commande à copier-coller est indiquée explicitement.
 ### Ce qui n'est PAS livré (et pourquoi — voir §6 pour le détail)
 - Test réel d'envoi SMS : le code Twilio et les rappels 24 h sont livrés et testés (requête interceptée) ; l'envoi réel s'active en renseignant les variables `TWILIO_*` (voir docs/EXPLOITATION.md)
 - Déploiement réel sur Railway/Vercel (nécessite tes comptes et cartes de paiement)
-- Mode hors-ligne **complet** (saisie locale + synchronisation) : seule l'ouverture de l'application hors connexion et la reconnexion automatique sont livrées (voir docs/EXPLOITATION.md)
+- Mode hors-ligne **complet** multi-postes : la phase 1 (coffre chiffré, lecture, file d'écritures synchronisée sans doublon) est livrée ; le partage entre postes pendant la coupure reste à faire (voir docs/HORS_LIGNE.md)
 - Application mobile iOS/Android et téléconsultation vidéo (Phase 3 du cahier des charges — explicitement "sur devis" / "prévue", donc hors MVP)
 
 ---

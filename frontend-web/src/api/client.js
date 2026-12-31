@@ -1,4 +1,6 @@
 import axios from 'axios'
+import { installOffline } from '../offline/engine'
+import * as offlineVault from '../offline/vault'
 
 /**
  * Client API unique, "conscient" de sa cible (web ou desktop). Detection
@@ -26,6 +28,19 @@ const api = axios.create({
   headers: { 'X-Client-Type': CLIENT_TYPE },
 })
 
+// Mode hors ligne: uniquement pour l'application desktop (poste d'un etablissement).
+// Le site patient ne conserve jamais de donnees de sante sur l'appareil.
+if (CLIENT_TYPE === 'desktop') {
+  installOffline(api, { prefix: STORAGE_PREFIX, baseURL: API_URL })
+}
+
+function userIdFromToken(token) {
+  try {
+    const part = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')
+    return JSON.parse(atob(part)).sub || null
+  } catch { return null }
+}
+
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem(`${STORAGE_PREFIX}token`)
   if (token) {
@@ -45,6 +60,7 @@ api.interceptors.response.use(
       if (previousRole) {
         sessionStorage.setItem(`${STORAGE_PREFIX}last_role_before_expiry`, previousRole)
       }
+      if (CLIENT_TYPE === 'desktop') offlineVault.lock()
       localStorage.removeItem(`${STORAGE_PREFIX}token`)
       localStorage.removeItem(`${STORAGE_PREFIX}role`)
       localStorage.removeItem(`${STORAGE_PREFIX}establishment_id`)
@@ -59,11 +75,15 @@ api.interceptors.response.use(
 export function saveSession(token, role, establishmentId) {
   localStorage.setItem(`${STORAGE_PREFIX}token`, token)
   localStorage.setItem(`${STORAGE_PREFIX}role`, role)
+  const uid = userIdFromToken(token)
+  if (uid) localStorage.setItem(`${STORAGE_PREFIX}user_id`, uid)
   if (establishmentId) localStorage.setItem(`${STORAGE_PREFIX}establishment_id`, establishmentId)
   sessionStorage.removeItem(`${STORAGE_PREFIX}last_role_before_expiry`)
 }
 
 export function clearSession() {
+  // Deconnexion: le coffre est verrouille (cle effacee de la memoire) mais JAMAIS vide.
+  if (CLIENT_TYPE === 'desktop') offlineVault.lock()
   localStorage.removeItem(`${STORAGE_PREFIX}token`)
   localStorage.removeItem(`${STORAGE_PREFIX}role`)
   localStorage.removeItem(`${STORAGE_PREFIX}establishment_id`)

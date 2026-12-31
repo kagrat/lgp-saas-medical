@@ -13,8 +13,9 @@
  * - l'application s'ouvre sans connexion (service worker, voir frontend-web/public/sw-desktop.js)
  *   et affiche un bandeau "hors ligne";
  * - si la page principale est injoignable, offline.html s'affiche et reessaie seule;
- * - les donnees patients ne sont volontairement PAS conservees sur le poste;
- * - une base locale avec synchronisation reste un chantier a part (voir docs/EXPLOITATION.md).
+ * - les lectures et ecritures de l'etablissement sont conservees dans un coffre local CHIFFRE
+ *   (AES-256-GCM, cle protegee par un PIN) et synchronisees au retour du reseau
+ *   (voir frontend-web/src/offline/ et docs/HORS_LIGNE.md).
  */
 const { app, BrowserWindow, ipcMain, Menu } = require('electron')
 const path = require('path')
@@ -43,8 +44,21 @@ function createWindow() {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
       nodeIntegration: false,
+      sandbox: true,
+      webSecurity: true,
+      allowRunningInsecureContent: false,
     },
   })
+
+  // Durcissement: la fenetre ne peut afficher que l'application de l'etablissement. Aucune
+  // nouvelle fenetre, aucune navigation vers un site externe, aucune permission navigateur
+  // (camera, micro, geolocalisation...) accordee.
+  const appOrigin = new URL(config.web_dashboard_url).origin
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
+  win.webContents.on('will-navigate', (event, url) => {
+    if (new URL(url).origin !== appOrigin && !url.startsWith('file://')) event.preventDefault()
+  })
+  win.webContents.session.setPermissionRequestHandler((_wc, _permission, callback) => callback(false))
 
   win.loadURL(`${config.web_dashboard_url}/desktop.html`)
 
